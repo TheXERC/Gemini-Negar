@@ -62,6 +62,31 @@
       box-sizing: border-box;
     }
 
+    :root {
+      --header-height: 65px;
+      --toolbar-height: 60px;
+      --sticky-offset: 125px;
+    }
+
+    #highlighter-toolbar {
+      top: var(--header-height, 65px);
+    }
+
+    #import-section,
+    #document-sheet,
+    #highlights-sidebar,
+    .message-card,
+    mark.hl-mark {
+      scroll-margin-top: calc(var(--sticky-offset, 125px) + 12px);
+    }
+
+    @media (min-width: 1024px) {
+      #highlights-sidebar {
+        top: calc(var(--sticky-offset, 125px) + 4px);
+        max-height: calc(100vh - var(--sticky-offset, 125px) - 16px);
+      }
+    }
+
     body, button, input, textarea, select {
       font-family: 'Vazirmatn', Tahoma, sans-serif;
     }
@@ -284,6 +309,14 @@
       font-weight: 700;
     }
 
+    /* حفظ خوانایی هایلایت روی بلوک‌های کد تیره و کد درون‌خطی */
+    .prose-fa pre mark.hl-mark {
+      color: #0f172a;
+    }
+    .prose-fa code mark.hl-mark {
+      color: #9d174d;
+    }
+
     /* حالت ماژیک فعال روی سند */
     .marker-cursor .highlightable-content {
       cursor: text;
@@ -330,7 +363,11 @@
         page-break-inside: auto;
         box-shadow: none !important;
       }
-      .prose-fa pre, .prose-fa blockquote, .prose-fa table {
+      .prose-fa pre, .prose-fa blockquote {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .prose-fa tr {
         break-inside: avoid;
         page-break-inside: avoid;
       }
@@ -343,7 +380,6 @@
         page-break-inside: avoid;
       }
       .print-only-summary {
-        display: block !important;
         break-before: auto;
         margin-top: 24px;
         border-top: 2px solid #e2e8f0;
@@ -366,30 +402,30 @@
   <!-- =======================================================================
        هدر اصلی اپلیکیشن
        ======================================================================= -->
-  <header class="no-print sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header id="app-header" class="no-print sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
       <!-- لوگو و عنوان -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
           </svg>
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">جمینای‌نگار</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500">هایلایت هوشمند گفتگوهای جمینای و خروجی Markdown / PDF فارسی (فونت وزیر)</p>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">جمینای‌نگار</h1>
+          <p class="hidden 2xl:block text-xs text-slate-500 truncate">هایلایت هوشمند گفتگوهای جمینای و خروجی Markdown / PDF فارسی (فونت وزیر)</p>
         </div>
       </div>
 
       <!-- دکمه‌های عملیاتی هدر -->
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
         <!-- نشانگر وضعیت ذخیره خودکار -->
         <span id="autosave-badge" title="تمام هایلایت‌ها و یادداشت‌ها به‌صورت خودکار در مرورگر ذخیره می‌شوند" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-xl transition">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           <span id="autosave-text">ذخیره خودکار فعال</span>
         </span>
 
-        <button id="btn-open-library" type="button" title="مشاهده گفتگوها و هایلایت‌های ذخیره‌شده در مرورگر" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+        <button id="btn-open-library" type="button" title="مشاهده گفتگوها و هایلایت‌های ذخیره‌شده در مرورگر" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
           <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
           </svg>
@@ -397,28 +433,28 @@
           <span id="library-count-badge" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-indigo-600 text-white rounded-full">۰</span>
         </button>
 
-        <button id="btn-toggle-import" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+        <button id="btn-toggle-import" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
           <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
           </svg>
           <span>گفتگوی جدید</span>
         </button>
 
-        <button id="btn-download-md" type="button" title="خروجی سبک، تمیز و قابل ویرایش Markdown با حفظ هایلایت‌ها و فرمول‌ها (پیشنهادی)" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 rounded-xl shadow-md shadow-emerald-500/20 transition cursor-pointer">
+        <button id="btn-download-md" type="button" title="خروجی سبک، تمیز و قابل ویرایش Markdown با حفظ هایلایت‌ها و فرمول‌ها (پیشنهادی)" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 rounded-xl shadow-md shadow-emerald-500/20 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
           </svg>
           <span>دانلود MD</span>
         </button>
 
-        <button id="btn-vector-pdf" type="button" title="خروجی PDF متنی و قابل جستجو با بهترین کیفیت از طریق پنجره چاپ مرورگر" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer">
+        <button id="btn-vector-pdf" type="button" title="خروجی PDF متنی و قابل جستجو با بهترین کیفیت از طریق پنجره چاپ مرورگر" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
           </svg>
           <span class="hidden md:inline">PDF برداری (چاپ)</span>
         </button>
 
-        <button id="btn-download-pdf" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 rounded-xl shadow-md shadow-indigo-500/20 transition cursor-pointer">
+        <button id="btn-download-pdf" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 rounded-xl shadow-md shadow-indigo-500/20 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
           </svg>
@@ -523,13 +559,13 @@
   <!-- =======================================================================
        نوار ابزار چسبان هایلایتر (Highlighter Toolbar)
        ======================================================================= -->
-  <div id="highlighter-toolbar" class="no-print sticky top-[61px] sm:top-[65px] z-30 max-w-7xl w-full mx-auto px-3 sm:px-6 py-2">
-    <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-sm px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+  <div id="highlighter-toolbar" class="no-print sticky z-30 max-w-7xl w-full mx-auto px-3 sm:px-6 py-1.5">
+    <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-sm px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
       <!-- انتخاب رنگ ماژیک -->
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs font-bold text-slate-500 ml-1 hidden sm:inline">رنگ ماژیک:</span>
         <div class="flex items-center gap-1.5" role="radiogroup" aria-label="انتخاب رنگ هایلایت">
-          <button type="button" data-color="yellow" title="زرد کلاسیک" class="color-swatch w-7 h-7 rounded-full bg-[#fef08a] border-2 border-amber-500 ring-2 ring-amber-400/50 transition transform hover:scale-110 cursor-pointer"></button>
+          <button type="button" data-color="yellow" title="زرد کلاسیک" class="color-swatch w-7 h-7 rounded-full bg-[#fef08a] border-2 border-amber-500 ring-2 ring-indigo-500 scale-110 transition transform hover:scale-110 cursor-pointer"></button>
           <button type="button" data-color="green"  title="سبز نعنایی" class="color-swatch w-7 h-7 rounded-full bg-[#bbf7d0] border-2 border-emerald-400/60 transition transform hover:scale-110 cursor-pointer"></button>
           <button type="button" data-color="blue"   title="آبی آسمانی" class="color-swatch w-7 h-7 rounded-full bg-[#bae6fd] border-2 border-sky-400/60 transition transform hover:scale-110 cursor-pointer"></button>
           <button type="button" data-color="pink"   title="صورتی پاستلی" class="color-swatch w-7 h-7 rounded-full bg-[#fbcfe8] border-2 border-pink-400/60 transition transform hover:scale-110 cursor-pointer"></button>
@@ -642,10 +678,10 @@
     </div>
 
     <!-- ستون کناری: فهرست هایلایت‌ها و تنظیمات خروجی Markdown و PDF -->
-    <aside id="highlights-sidebar" class="no-print hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-[132px]">
+    <aside id="highlights-sidebar" class="no-print hidden lg:flex lg:flex-col lg:col-span-4 xl:col-span-3 gap-4 lg:sticky lg:overflow-y-auto">
 
       <!-- کارت تنظیمات خروجی Markdown و PDF -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3 shrink-0">
         <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
           <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
@@ -697,7 +733,7 @@
       </div>
 
       <!-- کارت لیست هایلایت‌ها -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[58vh]">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[58vh] lg:max-h-none lg:flex-1 lg:min-h-[160px]">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="text-sm font-extrabold text-slate-800">فهرست هایلایت‌ها</span>
@@ -849,7 +885,7 @@
   <!-- =======================================================================
        اعلان‌های شناور (Toast Notifications)
        ======================================================================= -->
-  <div id="toast-container" class="no-print fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+  <div id="toast-container" class="no-print fixed bottom-4 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-50 flex flex-col gap-2 sm:max-w-xs sm:w-full pointer-events-none"></div>
 
   <!-- =======================================================================
        منطق اصلی جاوااسکریپت
@@ -875,6 +911,7 @@
         activeEditHlId: null,
         pendingConfirmCallback: null,
         autosaveTimer: null,
+        lastSavedTitle: '',
       };
 
       const COLOR_LABELS = {
@@ -894,10 +931,12 @@
       /* عبارات منظم برای تشخیص هوشمند فارسی/انگلیسی و ایزوله‌سازی BiDi */
       const PERSIAN_RX = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
       const LATIN_RX = /[A-Za-z]/;
-      const INLINE_LATIN_RUN_RX = /[A-Za-z][A-Za-z0-9._+#:/@-]*(?:\s+[A-Za-z0-9._+#:/@-]*[A-Za-z0-9+#])*/g;
+      const INLINE_LATIN_RUN_RX = /[A-Za-z][A-Za-z0-9+#]*(?:[._:/@-]+[A-Za-z0-9+#]+)*(?:\s+[A-Za-z0-9+#]+(?:[._:/@-]+[A-Za-z0-9+#]+)*)*/g;
 
       /* ارجاعات DOM */
       const els = {
+        appHeader: document.getElementById('app-header'),
+        highlighterToolbar: document.getElementById('highlighter-toolbar'),
         autosaveBadge: document.getElementById('autosave-badge'),
         autosaveText: document.getElementById('autosave-text'),
         btnOpenLibrary: document.getElementById('btn-open-library'),
@@ -1014,6 +1053,35 @@
         return LATIN_RX.test(String(str || ''));
       }
 
+      /* همگام‌سازی خودکار ارتفاع هدر و نوار ابزار چسبان برای جلوگیری از هم‌پوشانی در تمام ابعاد صفحه */
+      function syncStickyOffsets() {
+        const rootStyle = document.documentElement.style;
+        const headerH = els.appHeader ? Math.ceil(els.appHeader.getBoundingClientRect().height) : 65;
+        const toolbarH = els.highlighterToolbar ? Math.ceil(els.highlighterToolbar.getBoundingClientRect().height) : 60;
+        rootStyle.setProperty('--header-height', `${headerH}px`);
+        rootStyle.setProperty('--toolbar-height', `${toolbarH}px`);
+        rootStyle.setProperty('--sticky-offset', `${headerH + toolbarH}px`);
+      }
+
+      function getStickyTopClearance() {
+        const headerBottom = els.appHeader ? els.appHeader.getBoundingClientRect().bottom : 0;
+        if (!els.highlighterToolbar) return headerBottom + 8;
+        const toolbarRect = els.highlighterToolbar.getBoundingClientRect();
+        const isToolbarStuck = Math.abs(toolbarRect.top - headerBottom) <= 4;
+        return (isToolbarStuck ? toolbarRect.bottom : headerBottom) + 8;
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const stickyObserver = new ResizeObserver(syncStickyOffsets);
+        if (els.appHeader) stickyObserver.observe(els.appHeader);
+        if (els.highlighterToolbar) stickyObserver.observe(els.highlighterToolbar);
+      }
+      window.addEventListener('resize', syncStickyOffsets);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncStickyOffsets);
+      }
+      syncStickyOffsets();
+
       /* نمایش اعلان شناور (جایگزین alert) */
       function showToast(message, type = 'info') {
         const styles = {
@@ -1103,6 +1171,22 @@
         }
       }
 
+      /* اعتبارسنجی امن لینک‌های منبع (فقط http/https) */
+      function sanitizeSafeHttpUrl(rawUrl) {
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) return '';
+        try {
+          const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+          const parsed = new URL(candidate);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+          }
+        } catch (err) {
+          return '';
+        }
+        return '';
+      }
+
       /* پاکسازی امن HTML ورودی و حذف ویژگی‌های مخرب جهت‌دهی کپی‌شده از محیط انگلیسی جمینای */
       function sanitizeHtmlString(rawHtml) {
         const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
@@ -1114,13 +1198,54 @@
             const name = attr.name.toLowerCase();
             if (name.startsWith('on') || name === 'style' || name === 'dir' || name === 'align') {
               el.removeAttribute(attr.name);
-            } else if (name === 'href' && /^\s*javascript:/i.test(attr.value)) {
+            } else if ((name === 'href' || name === 'src') && /^\s*(?:javascript|vbscript|data\s*:\s*text\/html):/i.test(attr.value)) {
               el.removeAttribute(attr.name);
             }
           });
         });
 
         return doc.body.innerHTML;
+      }
+
+      /* پاکسازی امن اسناد ذخیره‌شده یا بازیابی‌شده از JSON (با حفظ KaTeX SVG و هایلایت‌ها) */
+      function sanitizeSavedHtml(rawHtml) {
+        const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+        doc.querySelectorAll('script, style, iframe, object, embed, link, meta, form, input, textarea, select, noscript').forEach((el) => el.remove());
+
+        doc.body.querySelectorAll('svg').forEach((svg) => {
+          if (!svg.closest('.katex')) svg.remove();
+        });
+        doc.body.querySelectorAll('button').forEach((btn) => {
+          if (!btn.classList.contains('btn-delete-msg')) btn.remove();
+        });
+
+        doc.body.querySelectorAll('*').forEach((el) => {
+          Array.from(el.attributes).forEach((attr) => {
+            const name = attr.name.toLowerCase();
+            const val = attr.value || '';
+            if (name.startsWith('on')) {
+              el.removeAttribute(attr.name);
+            } else if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^\s*(?:javascript|vbscript|data\s*:\s*text\/html):/i.test(val)) {
+              el.removeAttribute(attr.name);
+            } else if (name === 'style' && /(?:expression\s*\(|javascript\s*:|-moz-binding)/i.test(val)) {
+              el.removeAttribute(attr.name);
+            }
+          });
+        });
+
+        return doc.body.innerHTML;
+      }
+
+      function shouldSkipInlineDollarMath(inner) {
+        if (!inner) return true;
+        if (containsPersian(inner) && !/\\text|\\mathrm|\\circ|\^|_/.test(inner)) {
+          return true;
+        }
+        // جلوگیری از اشتباه گرفتن قیمت‌های دلاری انگلیسی مثل "from $10 to $20"
+        if (!/[=^_\\+\-*/<>()|{}[\]]/.test(inner) && /^\d+(?:[.,]\d+)?\s+[A-Za-z]/.test(inner)) {
+          return true;
+        }
+        return false;
       }
 
       /* محافظت از فرمول‌های ریاضی و علمی (LaTeX) قبل از پردازش توسط Marked */
@@ -1155,13 +1280,22 @@
         // ۲. فرمول‌های درون‌خطی \(...\)
         text = text.replace(/\\\((.+?)\\\)/g, (_, tex) => addMathToken(tex, false));
 
-        // ۳. فرمول‌های درون‌خطی $...$ (با جلوگیری از تطابق اشتباه با قیمت‌های دلاری در متن فارسی)
-        text = text.replace(/(^|[^\\])\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (full, prefix, inner) => {
-          if (containsPersian(inner) && !/\\text|\\mathrm|\\circ|\^|_/.test(inner)) {
-            return full;
+        // ۳. فرمول‌های درون‌خطی $...$ (با بازگشت شاخص در صورت قیمت دلاری تا فرمول بعدی از دست نرود)
+        const inlineDollarRx = /(^|[^\\])\$(?!\s)([^$\n]+?)(?<!\s)\$/g;
+        let out = '';
+        let cursor = 0;
+        let match;
+        while ((match = inlineDollarRx.exec(text)) !== null) {
+          const prefix = match[1];
+          const inner = match[2];
+          if (shouldSkipInlineDollarMath(inner)) {
+            inlineDollarRx.lastIndex = match.index + prefix.length + 1;
+            continue;
           }
-          return prefix + addMathToken(inner, false);
-        });
+          out += text.slice(cursor, match.index) + prefix + addMathToken(inner, false);
+          cursor = match.index + match[0].length;
+        }
+        text = out + text.slice(cursor);
 
         // بازگرداندن کدهای محافظت‌شده
         text = text.replace(/@@MATH_CODE_GUARD_(\d+)@@/g, (_, idx) => codeGuards[Number(idx)]);
@@ -1245,8 +1379,9 @@
             const rawInline1 = match[3];
             const rawInline2 = match[4];
 
-            // جلوگیری از رندر اشتباه قیمت دلاری داخل متن فارسی
-            if (rawInline2 !== undefined && containsPersian(rawInline2) && !/\\text|\\mathrm|\\circ|\^|_/.test(rawInline2)) {
+            // جلوگیری از رندر اشتباه قیمت دلاری (با بازگرداندن شاخص تا فرمول بعدی رد نشود)
+            if (rawInline2 !== undefined && shouldSkipInlineDollarMath(rawInline2)) {
+              mathScanRx.lastIndex = match.index + 1;
               continue;
             }
 
@@ -1303,14 +1438,9 @@
           const line = rawLine.replace(/^[\t \u00A0]+/, (ws) => ws.replace(/\t/g, '  ').replace(/\u00A0/g, ' '));
           const listMatch = line.match(/^(\s*)([-*+]|\d+\.)([ \t]+)(.*)$/);
           if (listMatch) {
-            // حفظ تو در تویی منطقی لیست‌ها (۲ فاصله به ازای هر سطح، حداکثر ۶ فاصله) تا هرگز بلوک کد نشوند
-            const spaces = listMatch[1].length;
-            const level = Math.min(3, Math.floor(spaces / 2));
-            return `${'  '.repeat(level)}${listMatch[2]} ${listMatch[4]}`;
-          }
-          // پاراگراف‌ها یا خطوط عادی با ۴+ فاصله تورفتگی -> حذف تورفتگی اضافی برای جلوگیری از ساختار کد
-          if (/^ {4,}\S/.test(line)) {
-            return line.replace(/^ {4,}/, '');
+            // حفظ تورفتگی منطقی لیست‌ها (حتی زیرمجموعه لیست‌های شماره‌دار با ۳-۴ فاصله)
+            const spaces = Math.min(8, listMatch[1].length);
+            return `${' '.repeat(spaces)}${listMatch[2]} ${listMatch[4]}`;
           }
           return line;
         });
@@ -1325,7 +1455,31 @@
         text = text.replace(/([^\s*])\*\*\*\*([^\s*])/g, '$1** **$2');
         text = text.replace(/([^\s*])\*\*\*\*([^\s*])/g, '$1** **$2');
         text = text.replace(/(\*\*[^*\n]+?[:：؟!،.,)»])\*\*([\u0600-\u06FF\u06F0-\u06F90-9A-Za-z])/g, '$1** $2');
-        text = text.replace(/\*\*[ \t]+([^*\n]+?)[ \t]+\*\*/g, '**$1**');
+        // تمیز کردن فاصله اضافی فقط درون جفت‌های واقعی ** ... ** در هر خط (بدون تداخل بین دو بولد مجزا)
+        text = text
+          .split('\n')
+          .map((line) => {
+            if (!line.includes('**')) return line;
+            let result = '';
+            let idx = 0;
+            while (idx < line.length) {
+              const openIdx = line.indexOf('**', idx);
+              if (openIdx === -1) {
+                result += line.slice(idx);
+                break;
+              }
+              const closeIdx = line.indexOf('**', openIdx + 2);
+              if (closeIdx === -1) {
+                result += line.slice(idx);
+                break;
+              }
+              const inner = line.slice(openIdx + 2, closeIdx);
+              result += line.slice(idx, openIdx) + '**' + inner.replace(/^[ \t]+|[ \t]+$/g, '') + '**';
+              idx = closeIdx + 2;
+            }
+            return result;
+          })
+          .join('\n');
 
         // ۵. بازگرداندن بلوک‌های کد واقعی
         text = text.replace(/@@MD_GUARD_(\d+)@@/g, (_, idx) => guardedBlocks[Number(idx)]);
@@ -1356,7 +1510,8 @@
             /(^|\n)\s*[-*+]\s+[\u0600-\u06FF*]/.test(rawText) ||
             /(^|\n)\s*\d+\.\s*($|\n|[\u0600-\u06FF*])/.test(rawText);
           const looksLikeRealCode =
-            /\b(function|const|let|var|def|class|import|return|SELECT|FROM|WHERE|public|private|void|int|for\s*\(|if\s*\(|while\s*\()\b/.test(rawText) ||
+            /\b(function|const|let|var|def|class|import|return|SELECT|FROM|WHERE|public|private|void|int|for\s*\(|if\s*\(|while\s*\(|print\s*\(|console\.log\s*\()\b/.test(rawText) ||
+            /=>|===|!==/.test(rawText) ||
             (/[;{}]/.test(rawText) && persianRatio < 0.25);
 
           if ((persianRatio > 0.32 && !looksLikeRealCode) || (persianChars > 10 && hasMarkdownProseSignals && !looksLikeRealCode)) {
@@ -1527,6 +1682,9 @@
 
       /* رندر کامل پیام‌ها در صفحه سند */
       function renderMessages(messages, { title = '', sourceUrl = '', isNewDoc = true, skipSave = false } = {}) {
+        hideSelectionPopover();
+        hideEditHlPopover();
+
         if (isNewDoc) {
           state.docId = generateDocId();
         } else if (!state.docId) {
@@ -1536,12 +1694,14 @@
         if (title) {
           els.docTitle.textContent = title;
         }
+        state.lastSavedTitle = (els.docTitle.textContent || '').trim();
         els.docDate.textContent = getPersianToday();
 
-        if (sourceUrl) {
+        const safeSourceUrl = sanitizeSafeHttpUrl(sourceUrl);
+        if (safeSourceUrl) {
           els.docSourceWrap.classList.remove('hidden');
-          els.docSourceLink.href = sourceUrl;
-          els.docSourceLink.textContent = sourceUrl;
+          els.docSourceLink.href = safeSourceUrl;
+          els.docSourceLink.textContent = safeSourceUrl;
         } else {
           els.docSourceWrap.classList.add('hidden');
           els.docSourceLink.removeAttribute('href');
@@ -1713,38 +1873,41 @@
 
       function openSavedDocument(docObj) {
         if (!docObj || !docObj.html) return;
+        hideSelectionPopover();
+        hideEditHlPopover();
+
         state.docId = docObj.id || generateDocId();
         els.docTitle.textContent = docObj.title || 'گفتگوی جمینای';
+        state.lastSavedTitle = (els.docTitle.textContent || '').trim();
         els.docDate.textContent = docObj.date || getPersianToday();
 
-        if (docObj.sourceUrl) {
+        const safeSourceUrl = sanitizeSafeHttpUrl(docObj.sourceUrl);
+        if (safeSourceUrl) {
           els.docSourceWrap.classList.remove('hidden');
-          els.docSourceLink.href = docObj.sourceUrl;
-          els.docSourceLink.textContent = docObj.sourceUrl;
+          els.docSourceLink.href = safeSourceUrl;
+          els.docSourceLink.textContent = safeSourceUrl;
         } else {
           els.docSourceWrap.classList.add('hidden');
           els.docSourceLink.removeAttribute('href');
           els.docSourceLink.textContent = '';
         }
 
-        els.docMessages.innerHTML = docObj.html;
+        els.docMessages.innerHTML = sanitizeSavedHtml(docObj.html);
 
-        if (docObj.fontSize) {
-          state.fontSize = Math.max(12, Math.min(22, Number(docObj.fontSize) || 15));
-          els.docMessages.style.fontSize = `${state.fontSize}px`;
-          els.fontSizeLabel.textContent = toPersianDigits(state.fontSize);
-        }
-        if (docObj.dirMode) {
-          state.dirMode = docObj.dirMode;
-          const modeMeta = DIR_MODES.find((m) => m.id === state.dirMode) || DIR_MODES[0];
-          els.dirModeLabel.textContent = modeMeta.label;
-        }
+        state.fontSize = Math.max(12, Math.min(22, Number(docObj.fontSize) || 15));
+        els.docMessages.style.fontSize = `${state.fontSize}px`;
+        els.fontSizeLabel.textContent = toPersianDigits(state.fontSize);
+
+        state.dirMode = DIR_MODES.some((m) => m.id === docObj.dirMode) ? docObj.dirMode : 'smart-rtl';
+        const modeMeta = DIR_MODES.find((m) => m.id === state.dirMode) || DIR_MODES[0];
+        els.dirModeLabel.textContent = modeMeta.label;
 
         // رندر مجدد هر فرمول خام یا بلوک کد اشتباه احتمالی در اسناد قدیمی
         els.docMessages.querySelectorAll('.highlightable-content').forEach((el) => {
+          const hadFalsePre = el.querySelector('pre:not([class*="language-"])') !== null;
           demoteFalseCodeBlocks(el);
           renderLatexInElement(el);
-          applySmartDirection(el, { wrapLatin: false });
+          applySmartDirection(el, { wrapLatin: hadFalsePre });
         });
 
         setActiveDocIdInStorage(state.docId);
@@ -1897,20 +2060,23 @@
           try {
             const parsed = JSON.parse(String(reader.result || '{}'));
             const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.docs) ? parsed.docs : []);
-            if (!incoming.length) {
+            const validDocs = incoming.filter((d) => d && typeof d.id === 'string' && d.id && typeof d.html === 'string' && d.html);
+            if (!validDocs.length) {
               showToast('فایل پشتیبان معتبر نیست یا خالی است.', 'error');
               return;
             }
             const existing = readSavedDocs();
             const map = new Map(existing.map((d) => [d.id, d]));
-            incoming.forEach((d) => {
-              if (d && d.id && d.html) map.set(d.id, d);
+            validDocs.forEach((d) => {
+              map.set(d.id, { ...d, html: sanitizeSavedHtml(d.html) });
             });
-            const merged = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            const merged = Array.from(map.values())
+              .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+              .slice(0, 25);
             writeSavedDocs(merged);
-            openSavedDocument(incoming[0]);
+            openSavedDocument(validDocs[0]);
             renderLibraryModal();
-            showToast(`${toPersianDigits(incoming.length)} گفتگو با موفقیت بازیابی شد!`, 'success');
+            showToast(`${toPersianDigits(validDocs.length)} گفتگو با موفقیت بازیابی شد!`, 'success');
           } catch (err) {
             showToast('خطا در خواندن فایل پشتیبان JSON.', 'error');
           }
@@ -1974,11 +2140,18 @@
           .join('\n')
           .trim();
 
-        // جستجو برای جداکننده‌های نوبت گفتگو
-        const turnRx = /(?:^|\n)[ \t]*(?:#{1,3}\s*)?(?:\*\*)?(You said|Gemini said|User|Model|Prompt|Response|شما|کاربر|پرسش کاربر|جمینای|پاسخ جمینای)(?:\*\*)?[ \t]*:?[ \t]*(?:\n|$)/gi;
+        // جستجو برای جداکننده‌های نوبت گفتگو (با محافظت از بلوک‌های کد تا خطوط داخل کد اشتباهاً گفتگو را نشکنند)
+        const codeMasks = [];
+        const textForMarkers = text.replace(/(^|\n)(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\2[ \t]*(?=\n|$)/g, (m) => {
+          const placeholder = `\n@@TURN_CODE_MASK_${codeMasks.length}@@\n`;
+          codeMasks.push(m);
+          return placeholder;
+        });
+
+        const turnRx = /(?:^|\n)[ \t]*(?:#{1,3}\s*)?(?:\*\*)?(You said|Gemini said|User|Model|Prompt|Response|شما|کاربر|پرسش کاربر|جمینای|پاسخ جمینای)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?[ \t]*(?:\n|$)/gi;
         const markers = [];
         let m;
-        while ((m = turnRx.exec(text)) !== null) {
+        while ((m = turnRx.exec(textForMarkers)) !== null) {
           const label = m[1].toLowerCase();
           const role = /you|user|prompt|شما|کاربر|پرسش/.test(label) ? 'user' : 'model';
           markers.push({
@@ -1988,12 +2161,14 @@
           });
         }
 
+        const unmaskCode = (str) => str.replace(/\n?@@TURN_CODE_MASK_(\d+)@@\n?/g, (_, idx) => codeMasks[Number(idx)]);
+
         const messages = [];
         if (markers.length >= 2) {
           for (let i = 0; i < markers.length; i++) {
             const cur = markers[i];
-            const nextStart = i + 1 < markers.length ? markers[i + 1].start : text.length;
-            const body = text.slice(cur.contentStart, nextStart).trim();
+            const nextStart = i + 1 < markers.length ? markers[i + 1].start : textForMarkers.length;
+            const body = unmaskCode(textForMarkers.slice(cur.contentStart, nextStart)).trim();
             if (body) {
               messages.push({ role: cur.role, content: body, isHtml: false });
             }
@@ -2018,6 +2193,70 @@
           title: extractedTitle || 'گفتگوی جمینای',
           messages,
         };
+      }
+
+      /* استخراج منظم و بدون تکرار نوبت‌های DOM جمینای */
+      function extractGeminiDomMessages(doc) {
+        const userSel = 'user-query, .query-text, [data-test-id="user-query"]';
+        const modelSel = 'model-response, .model-response-text, .markdown';
+        const combinedSel = `${userSel}, ${modelSel}`;
+        const topNodes = Array.from(doc.querySelectorAll(combinedSel)).filter((el) => {
+          return !(el.parentElement && el.parentElement.closest(combinedSel));
+        });
+        const hasUser = topNodes.some((el) => el.matches(userSel));
+        const hasModel = topNodes.some((el) => el.matches(modelSel));
+        if (!hasUser || !hasModel) return null;
+
+        const messages = [];
+        topNodes.forEach((el) => {
+          if (!el.textContent.trim()) return;
+          const role = el.matches(userSel) ? 'user' : 'model';
+          messages.push({ role, content: el.innerHTML, isHtml: true });
+        });
+        return messages.length >= 2 ? messages : null;
+      }
+
+      /* تفکیک HTML کپی‌شده دارای نشانگر نوبت با حفظ کامل ساختار غنی (تیتر، کد، جدول و لیست) */
+      function splitRichHtmlByTurnMarkers(bodyEl) {
+        let container = bodyEl;
+        while (
+          container.children.length === 1 &&
+          container.firstElementChild.tagName === 'DIV' &&
+          !container.firstElementChild.matches('pre, table, ul, ol')
+        ) {
+          container = container.firstElementChild;
+        }
+        const markerLabelRx = /^(?:#{1,3}\s*)?(?:\*\*)?(You said|Gemini said|User|Model|Prompt|Response|شما|کاربر|پرسش کاربر|جمینای|پاسخ جمینای)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?$/i;
+        const chunks = [];
+        let current = null;
+        let markerCount = 0;
+
+        Array.from(container.childNodes).forEach((node) => {
+          if (node.nodeType === Node.ELEMENT_NODE && !node.querySelector('pre, table, ul, ol')) {
+            const match = (node.textContent || '').trim().match(markerLabelRx);
+            if (match) {
+              markerCount++;
+              const role = /you|user|prompt|شما|کاربر|پرسش/i.test(match[1]) ? 'user' : 'model';
+              current = { role, nodes: [] };
+              chunks.push(current);
+              return;
+            }
+          }
+          if (current) {
+            current.nodes.push(node);
+          }
+        });
+
+        if (markerCount < 2) return null;
+        const messages = [];
+        chunks.forEach((chunk) => {
+          const wrapper = document.createElement('div');
+          chunk.nodes.forEach((n) => wrapper.appendChild(n.cloneNode(true)));
+          if (wrapper.textContent.trim()) {
+            messages.push({ role: chunk.role, content: wrapper.innerHTML, isHtml: true });
+          }
+        });
+        return messages.length >= 2 ? messages : null;
       }
 
       /* تلاش برای دریافت خودکار محتوای لینک Share جمینای با مدیریت هوشمند محدودیت CORS گوگل */
@@ -2092,20 +2331,9 @@
               parsedDoc.querySelectorAll('script, style, noscript, svg, nav, footer').forEach((n) => n.remove());
               const bodyText = (parsedDoc.body?.innerText || '').trim();
               if (!looksBlockedOrEmpty(bodyText)) {
-                const userNodes = parsedDoc.querySelectorAll('user-query, .query-text, [data-test-id="user-query"]');
-                const modelNodes = parsedDoc.querySelectorAll('model-response, .model-response-text, .markdown');
-                if (userNodes.length > 0 && modelNodes.length > 0) {
-                  const msgs = [];
-                  const maxLen = Math.max(userNodes.length, modelNodes.length);
-                  for (let i = 0; i < maxLen; i++) {
-                    if (userNodes[i]?.textContent.trim()) {
-                      msgs.push({ role: 'user', content: userNodes[i].innerHTML, isHtml: true });
-                    }
-                    if (modelNodes[i]?.textContent.trim()) {
-                      msgs.push({ role: 'model', content: modelNodes[i].innerHTML, isHtml: true });
-                    }
-                  }
-                  renderMessages(msgs, {
+                const domMessages = extractGeminiDomMessages(parsedDoc);
+                if (domMessages) {
+                  renderMessages(domMessages, {
                     title: extractFirstHeading(parsedDoc) || parsedDoc.title || 'گفتگوی جمینای',
                     sourceUrl: targetUrl,
                   });
@@ -2177,52 +2405,47 @@
         }
 
         const tempDoc = new DOMParser().parseFromString(htmlContent, 'text/html');
-        const hasRichBlocks = tempDoc.querySelectorAll('h1, h2, h3, pre, table, ul, ol, strong, b, p').length >= 2;
-        const hasTurnMarkers = /(?:You said|Gemini said|شما|جمینای|کاربر)\s*:?\s*\n/i.test(plainText);
+        const junkSelectors = ['button', 'nav', 'header', 'footer', 'svg', 'mat-icon', 'input', 'textarea'];
+        tempDoc.querySelectorAll(junkSelectors.join(',')).forEach((el) => el.remove());
 
-        if (hasTurnMarkers && !tempDoc.querySelector('table')) {
-          const parsed = parseConversationText(plainText);
-          renderMessages(parsed.messages, {
-            title: parsed.title || 'گفتگوی جمینای',
-            sourceUrl: els.urlInput.value.trim(),
-          });
-        } else if (hasRichBlocks) {
-          const junkSelectors = ['button', 'nav', 'header', 'footer', 'svg', 'mat-icon', 'input', 'textarea'];
-          tempDoc.querySelectorAll(junkSelectors.join(',')).forEach((el) => el.remove());
-
-          tempDoc.querySelectorAll('p, div, span').forEach((el) => {
-            if (el.children.length === 0) {
-              const t = el.textContent.trim();
-              if (/^(Sign in|Published using Gemini|Opens in a new window|Try Gemini|Listen|Copy|Share|Show drafts|Created with Gemini)$/i.test(t)) {
-                el.remove();
-              }
+        tempDoc.querySelectorAll('p, div, span').forEach((el) => {
+          if (el.children.length === 0) {
+            const t = el.textContent.trim();
+            if (/^(Sign in|Published using Gemini|Opens in a new window|Try Gemini|Listen|Copy|Share|Show drafts|Created with Gemini)$/i.test(t)) {
+              el.remove();
             }
+          }
+        });
+
+        const hasStructuralHtml = tempDoc.querySelectorAll('h1, h2, h3, pre, table, ul, ol, strong, b, blockquote, code').length >= 1;
+        const hasTurnMarkers = /(?:^|\n)[ \t]*(?:#{1,3}\s*)?(?:\*\*)?(?:You said|Gemini said|شما|پاسخ جمینای|جمینای|کاربر)[ \t]*:?[ \t]*(?:\*\*)?[ \t]*:?[ \t]*(?:\n|$)/im.test(plainText);
+        const sourceUrl = els.urlInput.value.trim();
+
+        const domMessages = extractGeminiDomMessages(tempDoc);
+        if (domMessages) {
+          renderMessages(domMessages, {
+            title: extractFirstHeading(tempDoc) || 'گفتگوی جمینای',
+            sourceUrl,
           });
-
-          const userNodes = tempDoc.querySelectorAll('user-query, .query-text, [data-test-id="user-query"]');
-          const modelNodes = tempDoc.querySelectorAll('model-response, .model-response-text, .markdown');
-
-          if (userNodes.length > 0 && modelNodes.length > 0) {
-            const messages = [];
-            const maxLen = Math.max(userNodes.length, modelNodes.length);
-            for (let i = 0; i < maxLen; i++) {
-              if (userNodes[i] && userNodes[i].textContent.trim()) {
-                messages.push({ role: 'user', content: userNodes[i].innerHTML, isHtml: true });
-              }
-              if (modelNodes[i] && modelNodes[i].textContent.trim()) {
-                messages.push({ role: 'model', content: modelNodes[i].innerHTML, isHtml: true });
-              }
-            }
-            renderMessages(messages, {
+        } else if (hasStructuralHtml) {
+          const splitRichTurns = hasTurnMarkers ? splitRichHtmlByTurnMarkers(tempDoc.body) : null;
+          if (splitRichTurns) {
+            renderMessages(splitRichTurns, {
               title: extractFirstHeading(tempDoc) || 'گفتگوی جمینای',
-              sourceUrl: els.urlInput.value.trim(),
+              sourceUrl,
+            });
+          } else if (hasTurnMarkers && !tempDoc.querySelector('table, pre, ul, ol')) {
+            const parsed = parseConversationText(plainText);
+            renderMessages(parsed.messages, {
+              title: parsed.title || 'گفتگوی جمینای',
+              sourceUrl,
             });
           } else {
             renderMessages(
               [{ role: 'model', content: tempDoc.body.innerHTML, isHtml: true }],
               {
                 title: extractFirstHeading(tempDoc) || 'گفتگوی واردشده از جمینای',
-                sourceUrl: els.urlInput.value.trim(),
+                sourceUrl,
               }
             );
           }
@@ -2230,7 +2453,7 @@
           const parsed = parseConversationText(plainText);
           renderMessages(parsed.messages, {
             title: parsed.title || 'گفتگوی جمینای',
-            sourceUrl: els.urlInput.value.trim(),
+            sourceUrl,
           });
         }
 
@@ -2280,10 +2503,8 @@
         return Boolean(el && (el.closest('.highlightable-content') || el.querySelector?.('.highlightable-content')));
       }
 
-      function applyHighlightToRange(range, color) {
-        if (!isSelectionInsideDocument(range)) return false;
-
-        const hlId = generateHighlightId();
+      function getHighlightTargetsInRange(range) {
+        if (!isSelectionInsideDocument(range)) return { textSpecs: [], mathNodes: [] };
         const root = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
           ? range.commonAncestorContainer
           : range.commonAncestorContainer.parentElement;
@@ -2301,31 +2522,78 @@
           }
         });
 
-        const textNodes = [];
+        const textSpecs = [];
         let currentNode;
         while ((currentNode = walker.nextNode())) {
-          textNodes.push(currentNode);
+          const isStart = currentNode === range.startContainer;
+          const isEnd = currentNode === range.endContainer;
+          const startOffset = isStart ? range.startOffset : 0;
+          const endOffset = isEnd ? range.endOffset : currentNode.nodeValue.length;
+          if (startOffset < endOffset && currentNode.nodeValue.slice(startOffset, endOffset).trim()) {
+            textSpecs.push({ node: currentNode, startOffset, endOffset });
+          }
         }
 
-        const mathNodes = Array.from(root.querySelectorAll ? root.querySelectorAll('.math-wrapper') : []).filter((m) => {
-          return m.closest('.highlightable-content') && range.intersectsNode(m);
-        });
-
-        if (textNodes.length === 0 && mathNodes.length === 0) return false;
-
-        textNodes.forEach((textNode) => {
-          const isStart = textNode === range.startContainer;
-          const isEnd = textNode === range.endContainer;
-          const startOffset = isStart ? range.startOffset : 0;
-          const endOffset = isEnd ? range.endOffset : textNode.nodeValue.length;
-
-          if (startOffset >= endOffset) return;
-
-          const existingMark = textNode.parentElement.closest('mark.hl-mark');
-          if (existingMark && startOffset === 0 && endOffset === textNode.nodeValue.length) {
-            setMarkColorClass(existingMark, color);
-            return;
+        const singleMath = root.closest ? root.closest('.math-wrapper') : null;
+        let mathNodes = [];
+        if (singleMath) {
+          if (singleMath.closest('.highlightable-content')) {
+            mathNodes = [singleMath];
           }
+        } else if (root.querySelectorAll) {
+          mathNodes = Array.from(root.querySelectorAll('.math-wrapper')).filter((m) => {
+            return m.closest('.highlightable-content') && range.intersectsNode(m);
+          });
+        }
+
+        return { textSpecs, mathNodes };
+      }
+
+      function createHighlightMark(color, hlId, note = '') {
+        const mark = document.createElement('mark');
+        mark.className = `hl-mark hl-${color}`;
+        mark.dataset.hlId = hlId;
+        mark.dataset.color = color;
+        if (note) {
+          mark.dataset.note = note;
+          mark.title = `یادداشت: ${note}`;
+        }
+        return mark;
+      }
+
+      function mergeAdjacentSameHighlightMarks(hlId) {
+        const selector = `mark.hl-mark[data-hl-id="${CSS.escape(hlId)}"]`;
+        const marks = Array.from(els.docMessages.querySelectorAll(selector));
+        marks.forEach((mark) => {
+          if (!mark.parentNode) return;
+          while (
+            mark.nextSibling &&
+            mark.nextSibling.nodeType === Node.ELEMENT_NODE &&
+            mark.nextSibling.matches(selector)
+          ) {
+            const next = mark.nextSibling;
+            const nextNote = next.dataset.note || '';
+            while (next.firstChild) {
+              mark.appendChild(next.firstChild);
+            }
+            if (nextNote && !mark.dataset.note) {
+              mark.dataset.note = nextNote;
+              mark.title = `یادداشت: ${nextNote}`;
+            }
+            next.remove();
+            mark.normalize();
+          }
+        });
+      }
+
+      function applyHighlightToRange(range, color) {
+        const { textSpecs, mathNodes } = getHighlightTargetsInRange(range);
+        if (textSpecs.length === 0 && mathNodes.length === 0) return false;
+
+        const hlId = generateHighlightId();
+
+        textSpecs.forEach(({ node: textNode, startOffset, endOffset }) => {
+          const existingMark = textNode.parentElement ? textNode.parentElement.closest('mark.hl-mark') : null;
 
           let targetNode = textNode;
           if (endOffset < targetNode.nodeValue.length) {
@@ -2337,33 +2605,79 @@
 
           if (!targetNode.nodeValue.trim()) return;
 
-          const parentMark = targetNode.parentElement.closest('mark.hl-mark');
-          if (parentMark) {
-            setMarkColorClass(parentMark, color);
+          if (!existingMark) {
+            const mark = createHighlightMark(color, hlId);
+            targetNode.parentNode.insertBefore(mark, targetNode);
+            mark.appendChild(targetNode);
             return;
           }
 
-          const mark = document.createElement('mark');
-          mark.className = `hl-mark hl-${color}`;
-          mark.dataset.hlId = hlId;
-          mark.dataset.color = color;
-          targetNode.parentNode.insertBefore(mark, targetNode);
-          mark.appendChild(targetNode);
+          const beforeNodes = [];
+          const afterNodes = [];
+          let passedTarget = false;
+          Array.from(existingMark.childNodes).forEach((child) => {
+            if (child === targetNode) {
+              passedTarget = true;
+            } else if (!passedTarget) {
+              beforeNodes.push(child);
+            } else {
+              afterNodes.push(child);
+            }
+          });
+
+          const hasMeaningful = (nodes) => nodes.some((n) => (n.textContent || '').trim().length > 0);
+          const hasBefore = hasMeaningful(beforeNodes);
+          const hasAfter = hasMeaningful(afterNodes);
+
+          if (!hasBefore && !hasAfter) {
+            // کل محتوای مارک قبلی انتخاب شده: جایگزینی کامل با شناسه و رنگ جدید
+            const parent = existingMark.parentNode;
+            beforeNodes.forEach((n) => parent.insertBefore(n, existingMark));
+            afterNodes.forEach((n) => parent.insertBefore(n, existingMark.nextSibling));
+            existingMark.dataset.hlId = hlId;
+            setMarkColorClass(existingMark, color);
+            return;
+          }
+
+          const oldColor = existingMark.dataset.color || 'yellow';
+          const oldNote = existingMark.dataset.note || '';
+          const parent = existingMark.parentNode;
+          const newMark = createHighlightMark(color, hlId);
+          newMark.appendChild(targetNode);
+
+          if (hasBefore && hasAfter) {
+            parent.insertBefore(newMark, existingMark.nextSibling);
+            const tailMark = createHighlightMark(oldColor, generateHighlightId());
+            afterNodes.forEach((n) => tailMark.appendChild(n));
+            parent.insertBefore(tailMark, newMark.nextSibling);
+          } else if (hasBefore) {
+            parent.insertBefore(newMark, existingMark.nextSibling);
+            let ref = newMark.nextSibling;
+            afterNodes.forEach((n) => parent.insertBefore(n, ref));
+          } else {
+            // فقط بخش پایانی (afterNodes) انتخاب‌نشده باقی مانده است
+            beforeNodes.forEach((n) => parent.insertBefore(n, existingMark));
+            parent.insertBefore(newMark, existingMark);
+            if (oldNote) {
+              existingMark.dataset.note = oldNote;
+              existingMark.title = `یادداشت: ${oldNote}`;
+            }
+          }
         });
 
         mathNodes.forEach((mathEl) => {
-          const parentMark = mathEl.parentElement && mathEl.parentElement.closest('mark.hl-mark');
-          if (parentMark) {
-            setMarkColorClass(parentMark, color);
+          const existingMark = mathEl.parentElement && mathEl.parentElement.closest('mark.hl-mark');
+          if (existingMark) {
+            existingMark.dataset.hlId = hlId;
+            setMarkColorClass(existingMark, color);
             return;
           }
-          const mark = document.createElement('mark');
-          mark.className = `hl-mark hl-${color}`;
-          mark.dataset.hlId = hlId;
-          mark.dataset.color = color;
+          const mark = createHighlightMark(color, hlId);
           mathEl.parentNode.insertBefore(mark, mathEl);
           mark.appendChild(mathEl);
         });
+
+        mergeAdjacentSameHighlightMarks(hlId);
 
         const sel = window.getSelection();
         if (sel) sel.removeAllRanges();
@@ -2381,10 +2695,11 @@
       }
 
       function removeHighlightById(hlId) {
-        const marks = els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${hlId}"]`);
+        const marks = els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${CSS.escape(hlId)}"]`);
         if (!marks.length) return;
         marks.forEach((mark) => {
           const parent = mark.parentNode;
+          if (!parent) return;
           while (mark.firstChild) {
             parent.insertBefore(mark.firstChild, mark);
           }
@@ -2411,14 +2726,16 @@
         els.selectionPopover.classList.remove('hidden');
         const popW = els.selectionPopover.offsetWidth || 185;
         const popH = els.selectionPopover.offsetHeight || 42;
+        const minTop = getStickyTopClearance();
 
         let left = rect.left + rect.width / 2 - popW / 2;
         left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
 
         let top = rect.top - popH - 10;
-        if (top < 75) {
+        if (top < minTop) {
           top = rect.bottom + 10;
         }
+        top = Math.max(minTop, Math.min(window.innerHeight - popH - 10, top));
 
         els.selectionPopover.style.left = `${left}px`;
         els.selectionPopover.style.top = `${top}px`;
@@ -2432,7 +2749,8 @@
             return;
           }
           const range = sel.getRangeAt(0);
-          if (!isSelectionInsideDocument(range)) {
+          const { textSpecs, mathNodes } = getHighlightTargetsInRange(range);
+          if (textSpecs.length === 0 && mathNodes.length === 0) {
             hideSelectionPopover();
             return;
           }
@@ -2449,9 +2767,16 @@
       els.docMessages.addEventListener('touchend', () => {
         setTimeout(() => {
           const sel = window.getSelection();
-          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+            hideSelectionPopover();
+            return;
+          }
           const range = sel.getRangeAt(0);
-          if (!isSelectionInsideDocument(range)) return;
+          const { textSpecs, mathNodes } = getHighlightTargetsInRange(range);
+          if (textSpecs.length === 0 && mathNodes.length === 0) {
+            hideSelectionPopover();
+            return;
+          }
           if (!state.autoHighlight) {
             showSelectionPopoverForRange(range);
           }
@@ -2474,6 +2799,8 @@
         if (delMsgBtn) {
           const card = delMsgBtn.closest('.message-card');
           if (card) {
+            hideEditHlPopover();
+            hideSelectionPopover();
             card.remove();
             saveHistorySnapshot();
             refreshHighlightsPanel();
@@ -2494,12 +2821,15 @@
         e.stopPropagation();
         const hlId = mark.dataset.hlId;
         state.activeEditHlId = hlId;
-        els.hlNoteInput.value = mark.dataset.note || '';
+        const siblingMarks = Array.from(els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${CSS.escape(hlId)}"]`));
+        const existingNote = siblingMarks.map((m) => m.dataset.note || '').find((n) => n.trim().length > 0) || '';
+        els.hlNoteInput.value = existingNote;
 
         const rect = mark.getBoundingClientRect();
         els.editHlPopover.classList.remove('hidden');
         const popW = els.editHlPopover.offsetWidth || 256;
         const popH = els.editHlPopover.offsetHeight || 96;
+        const minTop = getStickyTopClearance();
 
         let left = rect.left + rect.width / 2 - popW / 2;
         left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
@@ -2508,6 +2838,7 @@
         if (top + popH > window.innerHeight - 12) {
           top = rect.top - popH - 8;
         }
+        top = Math.max(minTop, Math.min(window.innerHeight - popH - 12, top));
 
         els.editHlPopover.style.left = `${left}px`;
         els.editHlPopover.style.top = `${top}px`;
@@ -2518,7 +2849,7 @@
           if (!state.activeEditHlId) return;
           const newColor = btn.dataset.editColor;
           els.docMessages
-            .querySelectorAll(`mark.hl-mark[data-hl-id="${state.activeEditHlId}"]`)
+            .querySelectorAll(`mark.hl-mark[data-hl-id="${CSS.escape(state.activeEditHlId)}"]`)
             .forEach((m) => setMarkColorClass(m, newColor));
           saveHistorySnapshot();
           refreshHighlightsPanel();
@@ -2529,7 +2860,7 @@
       els.btnSaveHlNote.addEventListener('click', () => {
         if (!state.activeEditHlId) return;
         const note = els.hlNoteInput.value.trim();
-        const marks = els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${state.activeEditHlId}"]`);
+        const marks = els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${CSS.escape(state.activeEditHlId)}"]`);
         marks.forEach((m, idx) => {
           if (idx === marks.length - 1) {
             m.dataset.note = note;
@@ -2537,6 +2868,7 @@
             else m.removeAttribute('title');
           } else {
             m.dataset.note = '';
+            m.removeAttribute('title');
           }
         });
         saveHistorySnapshot();
@@ -2565,20 +2897,37 @@
         }
       });
 
+      window.addEventListener('scroll', () => {
+        if (!els.editHlPopover.classList.contains('hidden')) hideEditHlPopover();
+        if (!els.selectionPopover.classList.contains('hidden')) hideSelectionPopover();
+      }, { passive: true });
+
+      document.addEventListener('selectionchange', () => {
+        if (state.autoHighlight) return;
+        if (els.selectionPopover.classList.contains('hidden')) return;
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+          hideSelectionPopover();
+        }
+      });
+
       /* ---------------------------------------------------------------------
          ۶. استخراج و نمایش لیست هایلایت‌ها + تاریخچه Undo/Redo
          --------------------------------------------------------------------- */
-      function extractCleanMarkText(markEl) {
+      function extractCleanMarkText(markEl, preserveBoundarySpaces = false) {
         const clone = markEl.cloneNode(true);
         clone.querySelectorAll('.katex-mathml').forEach((n) => n.remove());
-        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        const normalized = (clone.textContent || '').replace(/\s+/g, ' ');
+        return preserveBoundarySpaces ? normalized : normalized.trim();
       }
 
       function collectHighlights() {
         const grouped = new Map();
+        const blockSel = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre, .message-card';
         els.docMessages.querySelectorAll('mark.hl-mark').forEach((mark) => {
           const id = mark.dataset.hlId || generateHighlightId();
           mark.dataset.hlId = id;
+          const blockEl = mark.closest(blockSel);
           if (!grouped.has(id)) {
             grouped.set(id, {
               id,
@@ -2586,16 +2935,39 @@
               text: '',
               note: '',
               firstEl: mark,
+              lastMark: null,
+              lastBlock: null,
             });
           }
           const item = grouped.get(id);
-          const piece = extractCleanMarkText(mark);
-          if (piece) {
-            item.text += (item.text ? ' ' : '') + piece;
+          const piece = extractCleanMarkText(mark, true);
+          if (piece.trim()) {
+            if (item.text) {
+              let needsSpace = false;
+              if (item.lastBlock !== blockEl) {
+                needsSpace = true;
+              } else if (item.lastMark && !item.text.endsWith(' ') && !piece.startsWith(' ')) {
+                try {
+                  const gapRange = document.createRange();
+                  gapRange.setStartAfter(item.lastMark);
+                  gapRange.setEndBefore(mark);
+                  needsSpace = /\s/.test(gapRange.toString());
+                } catch (e) {
+                  needsSpace = true;
+                }
+              }
+              item.text += (needsSpace ? ' ' : '') + piece;
+            } else {
+              item.text = piece;
+            }
+            item.lastMark = mark;
+            item.lastBlock = blockEl;
           }
           if (mark.dataset.note) item.note = mark.dataset.note;
         });
-        return Array.from(grouped.values()).filter((item) => item.text.length > 0);
+        return Array.from(grouped.values())
+          .map((item) => ({ ...item, text: item.text.trim() }))
+          .filter((item) => item.text.length > 0);
       }
 
       function refreshHighlightsPanel() {
@@ -2698,6 +3070,8 @@
 
       function performUndo() {
         if (state.historyIndex <= 0) return;
+        hideSelectionPopover();
+        hideEditHlPopover();
         state.historyIndex--;
         els.docMessages.innerHTML = state.history[state.historyIndex];
         updateUndoRedoButtons();
@@ -2707,6 +3081,8 @@
 
       function performRedo() {
         if (state.historyIndex >= state.history.length - 1) return;
+        hideSelectionPopover();
+        hideEditHlPopover();
         state.historyIndex++;
         els.docMessages.innerHTML = state.history[state.historyIndex];
         updateUndoRedoButtons();
@@ -2718,12 +3094,25 @@
       els.btnRedo.addEventListener('click', performRedo);
 
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!els.confirmModal.classList.contains('hidden')) {
+            closeConfirmModal();
+            return;
+          }
+          if (!els.libraryModal.classList.contains('hidden')) {
+            els.libraryModal.classList.add('hidden');
+            return;
+          }
+          hideEditHlPopover();
+          hideSelectionPopover();
+          return;
+        }
+        const tag = document.activeElement?.tagName;
+        if (document.activeElement?.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-          if (document.activeElement?.isContentEditable || document.activeElement?.tagName === 'INPUT') return;
           e.preventDefault();
           performUndo();
         } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
-          if (document.activeElement?.isContentEditable || document.activeElement?.tagName === 'INPUT') return;
           e.preventDefault();
           performRedo();
         }
@@ -2733,15 +3122,18 @@
          ۷-الف. موتور خروجی Markdown (.md) کامل با حفظ هایلایت‌ها، یادداشت‌ها و فرمول‌ها
          --------------------------------------------------------------------- */
       function formatHighlightForMarkdown(innerMd, color, note, styleMode) {
-        const cleanInner = (innerMd || '').trim();
-        if (!cleanInner) return '';
+        const raw = String(innerMd || '');
+        const leadingWs = raw.match(/^\s*/)?.[0] || '';
+        const trailingWs = raw.match(/\s*$/)?.[0] || '';
+        const cleanInner = raw.trim();
+        if (!cleanInner) return raw;
 
         const meta = COLOR_LABELS[color] || COLOR_LABELS.yellow;
         let out = '';
         if (styleMode === 'obsidian') {
           out = `==${cleanInner}==`;
         } else if (styleMode === 'bold') {
-          out = `**${cleanInner}**`;
+          out = `**${cleanInner.replace(/\*\*/g, '')}**`;
         } else {
           out = `<mark style="background-color:${meta.bg}">${cleanInner}</mark>`;
         }
@@ -2749,7 +3141,7 @@
         if (note && note.trim()) {
           out += ` *(یادداشت: ${note.trim()})*`;
         }
-        return out;
+        return leadingWs + out + trailingWs;
       }
 
       function serializeNodeToMarkdown(node, ctx = { listDepth: 0, hlStyle: 'mark' }) {
@@ -2810,7 +3202,11 @@
           case 'strong':
           case 'b': {
             const body = serializeChildrenToMarkdown(node, ctx).trim();
-            return body ? `**${body}**` : '';
+            if (!body) return '';
+            if (ctx.hlStyle === 'bold' && /^\*\*[^*]+\*\*$/.test(body)) {
+              return body;
+            }
+            return `**${body}**`;
           }
           case 'em':
           case 'i': {
@@ -2824,6 +3220,25 @@
           }
           case 'code': {
             if (node.closest('pre')) return node.textContent || '';
+            if (node.querySelector('mark.hl-mark')) {
+              let out = '';
+              Array.from(node.childNodes).forEach((child) => {
+                if (child.nodeType === Node.ELEMENT_NODE && child.tagName === 'MARK' && child.classList.contains('hl-mark')) {
+                  const piece = (child.textContent || '').replace(/`/g, '\\`');
+                  if (!piece.trim()) {
+                    if (piece) out += `\`${piece}\``;
+                    return;
+                  }
+                  const lead = piece.match(/^\s*/)?.[0] || '';
+                  const trail = piece.match(/\s*$/)?.[0] || '';
+                  out += lead + formatHighlightForMarkdown(`\`${piece.trim()}\``, child.dataset.color || 'yellow', child.dataset.note || '', ctx.hlStyle) + trail;
+                } else {
+                  const txt = (child.textContent || '').replace(/`/g, '\\`');
+                  if (txt) out += `\`${txt}\``;
+                }
+              });
+              return out;
+            }
             const codeText = (node.textContent || '').replace(/`/g, '\\`');
             return codeText ? `\`${codeText}\`` : '';
           }
@@ -3084,6 +3499,15 @@
               pre, pre *, code {
                 font-family: 'JetBrains Mono', 'Vazirmatn', monospace !important;
               }
+              .prose-fa pre {
+                white-space: pre-wrap !important;
+                word-break: break-word !important;
+                overflow-x: visible !important;
+              }
+              .prose-fa table {
+                table-layout: auto !important;
+                word-break: break-word !important;
+              }
               mark.hl-mark {
                 padding: 1px 3px !important;
                 border-radius: 3px !important;
@@ -3113,6 +3537,7 @@
         els.pdfProgressModal.classList.remove('hidden');
         setPdfProgress(8, 'بررسی بارگذاری کامل فونت وزیرمتن...');
 
+        let stage = null;
         try {
           if (document.fonts && document.fonts.ready) {
             await document.fonts.ready;
@@ -3131,7 +3556,7 @@
           const stageWidthPx = 720;
 
           const stageDir = state.dirMode === 'force-ltr' ? 'ltr' : 'rtl';
-          const stage = document.createElement('div');
+          stage = document.createElement('div');
           stage.style.cssText = `
             position: fixed; left: -12000px; top: 0; width: ${stageWidthPx}px;
             background: #ffffff; color: #1e293b; direction: ${stageDir}; text-align: ${stageDir === 'ltr' ? 'left' : 'right'};
@@ -3163,6 +3588,7 @@
           // ۲. بلوک‌های بدنه گفتگو با صفحه‌بندی هوشمند در سطح پاراگراف و تک‌تک آیتم‌های لیست
           if (!onlyHighlights) {
             const cards = Array.from(els.docMessages.querySelectorAll('.message-card'));
+            const blockTags = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'DIV', 'BLOCKQUOTE', 'PRE', 'TABLE', 'UL', 'OL', 'HR', 'SECTION', 'ARTICLE']);
             cards.forEach((card, cardIdx) => {
               const isUser = card.dataset.role === 'user';
               const contentEl = card.querySelector('.highlightable-content');
@@ -3193,35 +3619,42 @@
               `;
               modelBanner.textContent = '✦ پاسخ جمینای';
 
-              const childEls = Array.from(contentEl.children);
-              if (childEls.length === 0) {
-                const simpleWrap = document.createElement('div');
-                simpleWrap.appendChild(modelBanner);
-                const textWrap = document.createElement('div');
-                textWrap.className = 'prose-fa pdf-safe-text';
-                textWrap.style.cssText = `padding: 4px 2px; font-size: ${state.fontSize}px; line-height: 2;`;
-                textWrap.innerHTML = contentEl.innerHTML;
-                simpleWrap.appendChild(textWrap);
-                printableBlocks.push(simpleWrap);
-                return;
-              }
-
               const flatUnits = [];
-              childEls.forEach((child) => {
-                if (child.tagName === 'UL' || child.tagName === 'OL') {
-                  const listIsLtr = child.classList.contains('block-ltr');
-                  const liChildren = Array.from(child.children).filter((c) => c.tagName === 'LI');
-                  liChildren.forEach((li) => {
-                    flatUnits.push(prepareListItemForPdf(li, listIsLtr));
-                  });
-                } else {
+              let inlineGroup = [];
+              const flushInlineGroup = () => {
+                if (!inlineGroup.length) return;
+                const hasContent = inlineGroup.some((n) => (n.textContent || '').trim().length > 0 || n.nodeName === 'BR');
+                if (hasContent) {
                   const unit = document.createElement('div');
                   unit.className = 'prose-fa pdf-safe-text';
                   unit.style.cssText = `padding: 2px 2px; font-size: ${state.fontSize}px; line-height: 2;`;
-                  unit.appendChild(child.cloneNode(true));
+                  inlineGroup.forEach((n) => unit.appendChild(n.cloneNode(true)));
                   flatUnits.push(unit);
                 }
+                inlineGroup = [];
+              };
+
+              Array.from(contentEl.childNodes).forEach((child) => {
+                if (child.nodeType === Node.ELEMENT_NODE && blockTags.has(child.tagName)) {
+                  flushInlineGroup();
+                  if (child.tagName === 'UL' || child.tagName === 'OL') {
+                    const listIsLtr = child.classList.contains('block-ltr');
+                    const liChildren = Array.from(child.children).filter((c) => c.tagName === 'LI');
+                    liChildren.forEach((li) => {
+                      flatUnits.push(prepareListItemForPdf(li, listIsLtr));
+                    });
+                  } else {
+                    const unit = document.createElement('div');
+                    unit.className = 'prose-fa pdf-safe-text';
+                    unit.style.cssText = `padding: 2px 2px; font-size: ${state.fontSize}px; line-height: 2;`;
+                    unit.appendChild(child.cloneNode(true));
+                    flatUnits.push(unit);
+                  }
+                } else {
+                  inlineGroup.push(child);
+                }
               });
+              flushInlineGroup();
 
               if (flatUnits.length > 0) {
                 const firstCombined = document.createElement('div');
@@ -3297,13 +3730,18 @@
               const pxPerMm = canvas.width / imgW;
 
               while (remainingPx > 0) {
-                const availMm = (marginTop + maxContentH) - cursorY;
+                let availMm = (marginTop + maxContentH) - cursorY;
                 if (availMm < 22) {
                   pdf.addPage();
                   cursorY = marginTop;
+                  availMm = maxContentH;
                 }
-                const sliceMm = Math.min(remainingPx / pxPerMm, (marginTop + maxContentH) - cursorY);
-                const slicePx = Math.floor(sliceMm * pxPerMm);
+                const maxSlicePx = Math.max(1, Math.floor(availMm * pxPerMm));
+                let slicePx = Math.min(remainingPx, maxSlicePx);
+                if (remainingPx - slicePx <= 2 && slicePx + 2 <= Math.floor((availMm + 0.5) * pxPerMm)) {
+                  slicePx = remainingPx;
+                }
+                const sliceMm = slicePx / pxPerMm;
 
                 const sliceCanvas = document.createElement('canvas');
                 sliceCanvas.width = canvas.width;
@@ -3326,8 +3764,6 @@
               cursorY += 1.6;
             }
           }
-
-          document.body.removeChild(stage);
 
           // ۵. افزودن شماره صفحه فارسی با فونت وزیر به تمام صفحات
           if (showPageNumbers) {
@@ -3353,6 +3789,10 @@
           console.error('PDF generation error:', err);
           els.pdfProgressModal.classList.add('hidden');
           showToast('خطایی در ساخت مستقیم PDF رخ داد. از «دانلود MD» یا «PDF برداری (چاپ)» استفاده کنید.', 'error');
+        } finally {
+          if (stage && stage.parentNode) {
+            stage.parentNode.removeChild(stage);
+          }
         }
       }
 
@@ -3395,9 +3835,15 @@
         els.smartPasteBox.innerHTML = '';
         els.smartPasteBox.focus();
       });
+      els.smartPasteBox.addEventListener('input', () => {
+        if (!els.smartPasteBox.textContent.trim() && !els.smartPasteBox.querySelector('img, table, pre')) {
+          els.smartPasteBox.innerHTML = '';
+        }
+      });
 
       /* انتخاب رنگ ماژیک در نوار ابزار */
       document.querySelectorAll('.color-swatch').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
           state.activeColor = btn.dataset.color;
           document.querySelectorAll('.color-swatch').forEach((b) => {
@@ -3417,13 +3863,14 @@
         state.autoHighlight = !state.autoHighlight;
         if (state.autoHighlight) {
           els.btnAutoHighlight.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300';
-          els.btnAutoHighlight.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>ماژیک خودکار: روشن</span>`;
+          els.btnAutoHighlight.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" id="auto-hl-dot"></span><span>ماژیک خودکار: روشن</span>`;
           els.docSheet.classList.add('marker-cursor');
         } else {
           els.btnAutoHighlight.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-slate-100 text-slate-600 border-slate-200';
-          els.btnAutoHighlight.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>ماژیک خودکار: منو</span>`;
+          els.btnAutoHighlight.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400" id="auto-hl-dot"></span><span>ماژیک خودکار: منو</span>`;
           els.docSheet.classList.remove('marker-cursor');
         }
+        syncStickyOffsets();
       });
 
       /* دکمه اعمال هایلایت روی متن انتخاب‌شده */
@@ -3461,13 +3908,37 @@
         showToast(`حالت چیدمان روی «${next.label.replace('جهت: ', '')}» تنظیم شد.`, 'info');
       });
 
-      /* ذخیره خودکار هنگام ویرایش عنوان سند */
+      /* ذخیره خودکار هنگام ویرایش عنوان سند (جلوگیری از Enter و Paste قالب‌دار) */
       let titleSaveDebounce = null;
+      els.docTitle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          els.docTitle.blur();
+        }
+      });
+      els.docTitle.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
+        const clean = text.replace(/\r?\n+/g, ' ').trim();
+        document.execCommand('insertText', false, clean);
+      });
       els.docTitle.addEventListener('input', () => {
         clearTimeout(titleSaveDebounce);
-        titleSaveDebounce = setTimeout(autoSaveCurrentDocument, 500);
+        titleSaveDebounce = setTimeout(() => {
+          const cur = (els.docTitle.textContent || '').trim();
+          if (cur !== state.lastSavedTitle) {
+            state.lastSavedTitle = cur;
+            autoSaveCurrentDocument();
+          }
+        }, 500);
       });
-      els.docTitle.addEventListener('blur', autoSaveCurrentDocument);
+      els.docTitle.addEventListener('blur', () => {
+        const cur = (els.docTitle.textContent || '').trim();
+        if (cur !== state.lastSavedTitle) {
+          state.lastSavedTitle = cur;
+          autoSaveCurrentDocument();
+        }
+      });
 
       /* رویدادهای مودال کتابخانه ذخیره‌شده‌ها */
       els.btnOpenLibrary.addEventListener('click', () => {
