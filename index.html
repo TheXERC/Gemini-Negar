@@ -1,0 +1,3121 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جمینای‌نگار | هایلایتر و خروجی PDF گفتگوهای جمینای</title>
+
+  <!-- فونت وزیرمتن (Vazirmatn) از Google Fonts برای نمایش بی‌نقص فارسی در صفحه و PDF -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'Arial', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Vazirmatn', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- کتابخانه‌های مورد نیاز: Markdown Parser و تولید مستقیم PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- کتابخانه KaTeX برای نمایش تمیز فرمول‌های ریاضی و علمی (مانند 30°C) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <style>
+    /* =========================================================================
+       تنظیمات حیاتی تایپوگرافی فارسی برای جلوگیری از جدا افتادن حروف در PDF
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+    }
+
+    body, button, input, textarea, select {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6fb;
+      color: #1e293b;
+      letter-spacing: 0px !important;
+      font-feature-settings: "liga" 1, "calt" 1;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* جلوگیری اکید از letter-spacing در محتوای قابل خروجی PDF (با حفظ فونت اختصاصی فرمول‌های KaTeX) */
+    .pdf-safe-text,
+    .pdf-safe-text *:not(.katex):not(.katex *) {
+      letter-spacing: 0px !important;
+      word-spacing: normal !important;
+      font-kerning: normal;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* استایل فرمول‌های ریاضی و علمی KaTeX داخل متن فارسی */
+    .prose-fa .math-wrapper {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      vertical-align: baseline;
+      padding: 0 0.12em;
+    }
+    .prose-fa .math-wrapper.math-display {
+      display: block;
+      text-align: center;
+      margin: 0.85em 0;
+      overflow-x: auto;
+      padding: 0.35em 0;
+    }
+    .prose-fa .katex {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-size: 1.04em;
+    }
+
+    /* استایل‌های محتوای مارک‌داون داخل پیام‌ها */
+    .prose-fa {
+      direction: rtl;
+      text-align: right;
+      line-height: 1.95;
+      color: #1e293b;
+      unicode-bidi: isolate;
+    }
+    .prose-fa .block-rtl {
+      direction: rtl;
+      text-align: right;
+    }
+    .prose-fa .block-ltr {
+      direction: ltr;
+      text-align: left;
+    }
+    /* ایزوله‌سازی کلمات و عبارات انگلیسی داخل متن فارسی برای جلوگیری از به‌هم‌ریختگی قالب و علائم نگارشی */
+    .prose-fa .ltr-inline {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline;
+    }
+    .prose-fa h1 { font-size: 1.45em; font-weight: 800; margin: 1.1em 0 0.55em; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3em; }
+    .prose-fa h2 { font-size: 1.25em; font-weight: 700; margin: 1em 0 0.5em; color: #0f172a; }
+    .prose-fa h3 { font-size: 1.1em; font-weight: 700; margin: 0.9em 0 0.4em; color: #1e293b; }
+    .prose-fa p { margin: 0.65em 0; }
+
+    /* لیست‌های بولت‌دار و شماره‌دار اختصاصی (سازگار ۱۰۰٪ با راست‌چین، چپ‌چین و خروجی PDF) */
+    .prose-fa ul,
+    .prose-fa ol {
+      list-style: none !important;
+      margin: 0.65em 0;
+      padding: 0 !important;
+    }
+    .prose-fa ul ul,
+    .prose-fa ol ol,
+    .prose-fa ul ol,
+    .prose-fa ol ul {
+      margin: 0.35em 0;
+    }
+    .prose-fa li {
+      position: relative;
+      margin: 0.4em 0;
+      padding-right: 1.65em;
+      padding-left: 0;
+      direction: rtl;
+      text-align: right;
+    }
+    .prose-fa li > .list-marker {
+      position: absolute;
+      right: 0.15em;
+      left: auto;
+      top: 0;
+      width: 1.35em;
+      text-align: center;
+      color: #4f46e5;
+      font-weight: 800;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+    }
+    /* حالت چپ‌چین برای لیست‌های تماماً انگلیسی */
+    .prose-fa ul.block-ltr > li,
+    .prose-fa ol.block-ltr > li,
+    .prose-fa li.block-ltr {
+      direction: ltr;
+      text-align: left;
+      padding-left: 1.65em;
+      padding-right: 0;
+    }
+    .prose-fa ul.block-ltr > li > .list-marker,
+    .prose-fa ol.block-ltr > li > .list-marker,
+    .prose-fa li.block-ltr > .list-marker {
+      left: 0.15em;
+      right: auto;
+    }
+
+    .prose-fa strong, .prose-fa b { font-weight: 700; color: #0f172a; }
+    .prose-fa blockquote {
+      border-right: 4px solid #6366f1;
+      border-left: none;
+      background-color: #f8fafc;
+      padding: 0.65em 1em;
+      margin: 0.8em 0;
+      border-radius: 0.5rem;
+      color: #475569;
+    }
+    .prose-fa blockquote.block-ltr {
+      border-left: 4px solid #6366f1;
+      border-right: none;
+    }
+    .prose-fa a { color: #4f46e5; text-decoration: underline; }
+    .prose-fa hr { border: 0; border-top: 1px solid #e2e8f0; margin: 1.2em 0; }
+
+    /* بلوک‌های کد به صورت چپ‌چین و خوانا */
+    .prose-fa pre {
+      direction: ltr;
+      text-align: left;
+      background-color: #0f172a;
+      color: #e2e8f0;
+      padding: 1rem 1.15rem;
+      border-radius: 0.75rem;
+      overflow-x: auto;
+      margin: 0.9em 0;
+      font-size: 0.86em;
+      line-height: 1.65;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .prose-fa pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .prose-fa code {
+      direction: ltr;
+      unicode-bidi: isolate;
+      background-color: #f1f5f9;
+      color: #be185d;
+      padding: 0.12em 0.42em;
+      border-radius: 0.35rem;
+      font-size: 0.88em;
+      font-family: 'JetBrains Mono', 'Vazirmatn', monospace;
+    }
+
+    /* جداول */
+    .prose-fa table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9em 0;
+      font-size: 0.92em;
+      overflow: hidden;
+      border-radius: 0.5rem;
+      border: 1px solid #cbd5e1;
+    }
+    .prose-fa th, .prose-fa td {
+      border: 1px solid #cbd5e1;
+      padding: 0.55em 0.75em;
+      text-align: right;
+    }
+    .prose-fa td.block-ltr, .prose-fa th.block-ltr {
+      direction: ltr;
+      text-align: left;
+    }
+    .prose-fa th {
+      background-color: #f1f5f9;
+      font-weight: 700;
+    }
+
+    /* استایل مارک‌های هایلایت */
+    mark.hl-mark {
+      color: inherit;
+      padding: 0.06em 0.08em;
+      border-radius: 0.25rem;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    mark.hl-mark:hover {
+      filter: brightness(0.94);
+    }
+    mark.hl-yellow { background-color: #fef08a; }
+    mark.hl-green  { background-color: #bbf7d0; }
+    mark.hl-blue   { background-color: #bae6fd; }
+    mark.hl-pink   { background-color: #fbcfe8; }
+    mark.hl-orange { background-color: #fed7aa; }
+
+    /* نشانگر یادداشت روی هایلایت */
+    mark.hl-mark[data-note]:not([data-note=""])::after {
+      content: "✎";
+      font-size: 0.72em;
+      margin-right: 3px;
+      color: #4f46e5;
+      vertical-align: super;
+      font-weight: 700;
+    }
+
+    /* حالت ماژیک فعال روی سند */
+    .marker-cursor .highlightable-content {
+      cursor: text;
+    }
+
+    /* اسکرول‌بار ظریف */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* =========================================================================
+       قوانین چاپ برداری (Vector PDF) با حفظ دقیق رنگ‌های هایلایت و فونت وزیر
+       ========================================================================= */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm 14mm 16mm 14mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #main-workspace {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      #document-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+      }
+      .message-card {
+        break-inside: auto;
+        page-break-inside: auto;
+        box-shadow: none !important;
+      }
+      .prose-fa pre, .prose-fa blockquote, .prose-fa table {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-only-summary {
+        display: block !important;
+        break-before: auto;
+        margin-top: 24px;
+        border-top: 2px solid #e2e8f0;
+        padding-top: 16px;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =======================================================================
+       هدر اصلی اپلیکیشن
+       ======================================================================= -->
+  <header class="no-print sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- لوگو و عنوان -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">جمینای‌نگار</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500">هایلایت هوشمند گفتگوهای جمینای و خروجی PDF فارسی (فونت وزیر)</p>
+        </div>
+      </div>
+
+      <!-- دکمه‌های عملیاتی هدر -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- نشانگر وضعیت ذخیره خودکار -->
+        <span id="autosave-badge" title="تمام هایلایت‌ها و یادداشت‌ها به‌صورت خودکار در مرورگر ذخیره می‌شوند" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-xl transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="autosave-text">ذخیره خودکار فعال</span>
+        </span>
+
+        <button id="btn-open-library" type="button" title="مشاهده گفتگوها و هایلایت‌های ذخیره‌شده در مرورگر" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <span>ذخیره‌شده‌ها</span>
+          <span id="library-count-badge" class="px-1.5 py-0.5 text-[10px] font-extrabold bg-indigo-600 text-white rounded-full">۰</span>
+        </button>
+
+        <button id="btn-toggle-import" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>گفتگوی جدید</span>
+        </button>
+
+        <button id="btn-vector-pdf" type="button" title="خروجی PDF متنی و قابل جستجو از طریق پنجره چاپ مرورگر" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+          </svg>
+          <span class="hidden md:inline">PDF برداری (چاپ)</span>
+        </button>
+
+        <button id="btn-download-pdf" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-white bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 rounded-xl shadow-md shadow-indigo-500/25 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>دانلود PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       بخش ورود گفتگو (لینک اشتراک جمینای + جایگذاری هوشمند + آپلود HTML)
+       ======================================================================= -->
+  <section id="import-section" class="no-print max-w-5xl w-full mx-auto px-3 sm:px-6 pt-5 pb-2">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- تب‌های روش ورودی -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2 bg-slate-50/80 border-b border-slate-200">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-tab="link" class="import-tab active px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl bg-white text-indigo-700 shadow-sm border border-slate-200 transition cursor-pointer">
+            🔗 لینک Share جمینای
+          </button>
+          <button type="button" data-tab="paste" class="import-tab px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white/60 transition cursor-pointer">
+            📋 جایگذاری هوشمند / فایل
+          </button>
+        </div>
+
+        <button id="btn-load-sample" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition cursor-pointer">
+          ✨ بارگذاری گفتگوی نمونه برای تست
+        </button>
+      </div>
+
+      <!-- محتوای تب ۱: لینک Share -->
+      <div id="tab-link" class="p-4 sm:p-5">
+        <label for="gemini-url-input" class="block text-sm font-semibold text-slate-800 mb-2">
+          لینک اشتراک‌گذاری (Share Link) گفتگوی جمینای را وارد کنید:
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="gemini-url-input"
+            type="url"
+            dir="ltr"
+            placeholder="https://g.co/gemini/share/...  یا  https://gemini.google.com/share/..."
+            class="flex-1 px-4 py-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition text-left"
+          />
+          <button id="btn-fetch-link" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer shrink-0">
+            <svg id="fetch-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <svg id="fetch-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="fetch-btn-text">دریافت مطالب گفتگو</span>
+          </button>
+        </div>
+
+        <!-- پیام وضعیت دریافت لینک (یا راهنمای جایگزین در صورت محدودیت گوگل) -->
+        <div id="fetch-feedback" class="hidden mt-3 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed"></div>
+
+        <p class="mt-2.5 text-xs text-slate-500 leading-relaxed">
+          نکته: سیستم ابتدا سعی می‌کند محتوای لینک اشتراک‌گذاری را به صورت خودکار دریافت و تفکیک کند. اگر به دلیل محدودیت‌های امنیتی گوگل (CORS / احراز هویت) دریافت خودکار مسدود شد، می‌توانید با یک کلیک متن صفحه را در تب <strong>«جایگذاری هوشمند»</strong> وارد کنید.
+        </p>
+      </div>
+
+      <!-- محتوای تب ۲: جایگذاری هوشمند و آپلود فایل -->
+      <div id="tab-paste" class="hidden p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-sm font-semibold text-slate-800">
+            کل صفحه گفتگوی جمینای را کپی کنید (<kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-xs">Ctrl+A</kbd> سپس <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-xs">Ctrl+C</kbd>) و اینجا پیست کنید:
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            <span>آپلود فایل HTML / MD / TXT</span>
+            <input id="file-upload-input" type="file" accept=".html,.htm,.md,.txt" class="hidden" />
+          </label>
+        </div>
+
+        <!-- کادر دریافت متن غنی (Rich HTML) یا مارک‌داون -->
+        <div
+          id="smart-paste-box"
+          contenteditable="true"
+          data-placeholder="اینجا کلیک کنید و Ctrl+V بزنید... (متن با فرمت اصلی، تیترها، جدول‌ها و بلوک‌های کد حفظ می‌شود)"
+          class="min-h-[140px] max-h-[260px] overflow-y-auto p-4 text-sm bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500 focus:bg-white transition empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400"
+        ></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-500">
+            تیترها، لیست‌ها، کدها و بخش‌های اضافی صفحه جمینای به صورت هوشمند پاکسازی و مرتب می‌شوند.
+          </span>
+          <div class="flex items-center gap-2">
+            <button id="btn-clear-paste" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">پاک کردن</button>
+            <button id="btn-process-paste" type="button" class="px-5 py-2 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
+              پردازش و نمایش برای هایلایت
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       نوار ابزار چسبان هایلایتر (Highlighter Toolbar)
+       ======================================================================= -->
+  <div id="highlighter-toolbar" class="no-print sticky top-[61px] sm:top-[65px] z-30 max-w-7xl w-full mx-auto px-3 sm:px-6 py-2">
+    <div class="bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl shadow-sm px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- انتخاب رنگ ماژیک -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-slate-500 ml-1 hidden sm:inline">رنگ ماژیک:</span>
+        <div class="flex items-center gap-1.5" role="radiogroup" aria-label="انتخاب رنگ هایلایت">
+          <button type="button" data-color="yellow" title="زرد کلاسیک" class="color-swatch w-7 h-7 rounded-full bg-[#fef08a] border-2 border-amber-500 ring-2 ring-amber-400/50 transition transform hover:scale-110 cursor-pointer"></button>
+          <button type="button" data-color="green"  title="سبز نعنایی" class="color-swatch w-7 h-7 rounded-full bg-[#bbf7d0] border-2 border-emerald-400/60 transition transform hover:scale-110 cursor-pointer"></button>
+          <button type="button" data-color="blue"   title="آبی آسمانی" class="color-swatch w-7 h-7 rounded-full bg-[#bae6fd] border-2 border-sky-400/60 transition transform hover:scale-110 cursor-pointer"></button>
+          <button type="button" data-color="pink"   title="صورتی پاستلی" class="color-swatch w-7 h-7 rounded-full bg-[#fbcfe8] border-2 border-pink-400/60 transition transform hover:scale-110 cursor-pointer"></button>
+          <button type="button" data-color="orange" title="نارنجی گرم" class="color-swatch w-7 h-7 rounded-full bg-[#fed7aa] border-2 border-orange-400/60 transition transform hover:scale-110 cursor-pointer"></button>
+        </div>
+
+        <div class="h-5 w-px bg-slate-200 mx-1"></div>
+
+        <!-- دکمه حالت ماژیک خودکار -->
+        <button id="btn-auto-highlight" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" id="auto-hl-dot"></span>
+          <span>ماژیک خودکار: روشن</span>
+        </button>
+
+        <!-- دکمه اعمال هایلایت روی متن انتخاب‌شده (عالی برای موبایل) -->
+        <button id="btn-apply-selection" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          🖍️ هایلایت انتخاب
+        </button>
+      </div>
+
+      <!-- ابزارهای ویرایش، سایز فونت و خلاصه -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btn-undo" type="button" title="بازگشت (Ctrl+Z)" disabled class="p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-35 rounded-xl transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+          </svg>
+        </button>
+        <button id="btn-redo" type="button" title="انجام مجدد (Ctrl+Y)" disabled class="p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-35 rounded-xl transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3" />
+          </svg>
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+        <!-- کنترل اندازه فونت سند و PDF -->
+        <div class="flex items-center bg-slate-100 rounded-xl p-0.5">
+          <button id="btn-font-dec" type="button" title="کوچک‌تر کردن فونت" class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded-lg transition cursor-pointer">فـ-</button>
+          <span id="font-size-label" class="px-1.5 text-[11px] font-bold text-slate-600">۱۵</span>
+          <button id="btn-font-inc" type="button" title="بزرگ‌تر کردن فونت" class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white rounded-lg transition cursor-pointer">فـ+</button>
+        </div>
+
+        <!-- کنترل جهت متن سند (هوشمند فارسی / تماماً راست‌چین / تماماً چپ‌چین) -->
+        <button id="btn-dir-mode" type="button" title="تغییر جهت چیدمان متن سند" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          <span>⇄</span>
+          <span id="dir-mode-label">جهت: فارسی هوشمند</span>
+        </button>
+
+        <button id="btn-clear-highlights" type="button" title="پاک کردن تمام هایلایت‌ها" class="px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer">
+          پاکسازی هایلایت‌ها
+        </button>
+
+        <!-- دکمه نمایش پنل هایلایت‌ها در موبایل -->
+        <button id="btn-toggle-sidebar" type="button" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 rounded-xl transition cursor-pointer">
+          <span>هایلایت‌ها</span>
+          <span id="hl-count-mobile" class="px-1.5 py-0.5 text-[10px] bg-indigo-600 text-white rounded-full">۰</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       محیط اصلی: صفحه سند (A4) + ستون فهرست هایلایت‌ها و تنظیمات PDF
+       ======================================================================= -->
+  <main id="main-workspace" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- ستون سند اصلی (صفحه کاغذی شبیه A4) -->
+    <div class="lg:col-span-8 xl:col-span-9">
+      <article id="document-sheet" class="pdf-safe-text bg-white rounded-2xl border border-slate-200/90 shadow-md shadow-slate-200/60 p-5 sm:p-9 md:p-11 transition-all marker-cursor">
+
+        <!-- سربرگ سند قابل ویرایش -->
+        <header id="doc-header" class="border-b-2 border-slate-100 pb-5 mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <span>✦</span>
+              <span>آرشیو گفتگوی جمینای</span>
+            </span>
+            <span id="doc-date" class="text-xs text-slate-400 font-medium"></span>
+          </div>
+
+          <h2
+            id="doc-title"
+            contenteditable="true"
+            spellcheck="false"
+            class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug focus:outline-none focus:bg-indigo-50/40 rounded-lg px-1 -mx-1 transition"
+          >
+            گفتگوی نمونه: راهنمای یادگیری هوش مصنوعی و یادداشت‌برداری مؤثر
+          </h2>
+
+          <div id="doc-source-wrap" class="hidden mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+            <span>منبع:</span>
+            <a id="doc-source-link" href="#" target="_blank" rel="noopener" dir="ltr" class="text-indigo-600 hover:underline truncate max-w-md"></a>
+          </div>
+        </header>
+
+        <!-- کانتینر پیام‌های گفتگو -->
+        <div id="document-messages" class="space-y-5" style="font-size: 15px;">
+          <!-- پیام‌ها به صورت پویا توسط جاوااسکریپت رندر می‌شوند -->
+        </div>
+
+        <!-- بخش خلاصه هایلایت‌ها (مخصوص چاپ برداری در صورت فعال بودن گزینه) -->
+        <section id="print-summary-container" class="hidden print-only-summary">
+          <h3 class="text-lg font-extrabold text-slate-900 mb-3">📌 خلاصه بخش‌های هایلایت‌شده</h3>
+          <div id="print-summary-list" class="space-y-2.5 text-sm"></div>
+        </section>
+      </article>
+    </div>
+
+    <!-- ستون کناری: فهرست هایلایت‌ها و تنظیمات خروجی PDF -->
+    <aside id="highlights-sidebar" class="no-print hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-[132px]">
+
+      <!-- کارت تنظیمات PDF -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+          </svg>
+          <span>تنظیمات خروجی PDF</span>
+        </h3>
+
+        <label class="flex items-center justify-between gap-2 text-xs text-slate-700 cursor-pointer select-none py-1">
+          <span>افزودن «خلاصه هایلایت‌ها» در انتهای PDF</span>
+          <input id="opt-include-summary" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-2 text-xs text-slate-700 cursor-pointer select-none py-1">
+          <span>نمایش شماره صفحه فارسی در پاورقی</span>
+          <input id="opt-page-numbers" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-2 text-xs text-slate-700 cursor-pointer select-none py-1">
+          <span>فقط خروجی گرفتن از بخش‌های هایلایت‌شده</span>
+          <input id="opt-only-highlights" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+        </label>
+
+        <div class="pt-1 border-t border-slate-100">
+          <span class="block text-[11px] text-slate-500 leading-relaxed">
+            فونت <strong>وزیرمتن (Vazirmatn)</strong> به صورت خودکار و بدون شکستگی حروف فارسی در فایل PDF نهایی رندر می‌شود.
+          </span>
+        </div>
+      </div>
+
+      <!-- کارت لیست هایلایت‌ها -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col max-h-[58vh]">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-extrabold text-slate-800">فهرست هایلایت‌ها</span>
+            <span id="hl-count-badge" class="px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-700 rounded-full">۰</span>
+          </div>
+          <button id="btn-copy-highlights" type="button" title="کپی کردن تمام هایلایت‌ها" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+            کپی همه
+          </button>
+        </div>
+
+        <div id="highlights-list" class="p-3 space-y-2.5 overflow-y-auto flex-1 text-xs">
+          <!-- پر می‌شود توسط JS -->
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =======================================================================
+       منوی شناور انتخاب متن (Floating Highlight Popover)
+       ======================================================================= -->
+  <div id="selection-popover" class="no-print fixed z-50 hidden bg-slate-900 text-white rounded-2xl shadow-xl px-2.5 py-2 flex items-center gap-1.5 border border-slate-700/80 transition-opacity">
+    <button type="button" data-pop-color="yellow" title="هایلایت زرد" class="w-6 h-6 rounded-full bg-[#fef08a] border border-white/40 hover:scale-110 transition cursor-pointer"></button>
+    <button type="button" data-pop-color="green"  title="هایلایت سبز" class="w-6 h-6 rounded-full bg-[#bbf7d0] border border-white/40 hover:scale-110 transition cursor-pointer"></button>
+    <button type="button" data-pop-color="blue"   title="هایلایت آبی" class="w-6 h-6 rounded-full bg-[#bae6fd] border border-white/40 hover:scale-110 transition cursor-pointer"></button>
+    <button type="button" data-pop-color="pink"   title="هایلایت صورتی" class="w-6 h-6 rounded-full bg-[#fbcfe8] border border-white/40 hover:scale-110 transition cursor-pointer"></button>
+    <button type="button" data-pop-color="orange" title="هایلایت نارنجی" class="w-6 h-6 rounded-full bg-[#fed7aa] border border-white/40 hover:scale-110 transition cursor-pointer"></button>
+  </div>
+
+  <!-- =======================================================================
+       منوی شناور ویرایش یک هایلایت موجود (تغییر رنگ / یادداشت / حذف)
+       ======================================================================= -->
+  <div id="edit-hl-popover" class="no-print fixed z-50 hidden bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-2.5 w-64 space-y-2.5">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-1.5">
+        <button type="button" data-edit-color="yellow" class="w-5 h-5 rounded-full bg-[#fef08a] border border-amber-400 hover:scale-110 transition cursor-pointer"></button>
+        <button type="button" data-edit-color="green"  class="w-5 h-5 rounded-full bg-[#bbf7d0] border border-emerald-400 hover:scale-110 transition cursor-pointer"></button>
+        <button type="button" data-edit-color="blue"   class="w-5 h-5 rounded-full bg-[#bae6fd] border border-sky-400 hover:scale-110 transition cursor-pointer"></button>
+        <button type="button" data-edit-color="pink"   class="w-5 h-5 rounded-full bg-[#fbcfe8] border border-pink-400 hover:scale-110 transition cursor-pointer"></button>
+        <button type="button" data-edit-color="orange" class="w-5 h-5 rounded-full bg-[#fed7aa] border border-orange-400 hover:scale-110 transition cursor-pointer"></button>
+      </div>
+      <button id="btn-remove-single-hl" type="button" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition cursor-pointer">
+        حذف
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <input id="hl-note-input" type="text" placeholder="یادداشت کوتاه روی این هایلایت..." class="flex-1 text-xs px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500" />
+      <button id="btn-save-hl-note" type="button" class="px-2.5 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition cursor-pointer">ثبت</button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       مودال پیشرفت تولید فایل PDF
+       ======================================================================= -->
+  <div id="pdf-progress-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">در حال ساخت فایل PDF با فونت وزیر</h3>
+        <p id="pdf-progress-text" class="text-xs text-slate-500 mt-1">آماده‌سازی صفحات و حفظ پیوستگی حروف فارسی...</p>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="pdf-progress-bar" class="h-full bg-gradient-to-l from-indigo-600 to-violet-500 rounded-full transition-all duration-300" style="width: 10%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       مودال تاییدیه (جایگزین confirm مرورگر)
+       ======================================================================= -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">تایید عملیات</h3>
+      <p id="confirm-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">انصراف</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition cursor-pointer">بله، انجام شود</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       مودال کتابخانه گفتگوهای ذخیره‌شده (حفظ دائمی هایلایت‌ها بدون نیاز به PDF)
+       ======================================================================= -->
+  <div id="library-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">📚 کتابخانه گفتگوها و هایلایت‌های ذخیره‌شده</h3>
+          <p class="text-xs text-slate-500 mt-0.5">تمام هایلایت‌ها و یادداشت‌ها بدون نیاز به دانلود PDF در مرورگر شما می‌مانند.</p>
+        </div>
+        <button id="btn-close-library" type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 rounded-xl transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="library-list" class="p-4 space-y-2.5 overflow-y-auto flex-1">
+        <!-- فهرست گفتگوهای ذخیره‌شده به صورت پویا رندر می‌شود -->
+      </div>
+
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-export-backup" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition cursor-pointer">
+            💾 ذخیره پشتیبان (JSON)
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl transition cursor-pointer">
+            📂 بازیابی پشتیبان
+            <input id="input-import-backup" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <span class="text-[11px] text-slate-400">ذخیره‌سازی محلی روی همین مرورگر</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       اعلان‌های شناور (Toast Notifications)
+       ======================================================================= -->
+  <div id="toast-container" class="no-print fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- =======================================================================
+       منطق اصلی جاوااسکریپت
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------------
+         ۱. وضعیت سراسری برنامه (Application State)
+         --------------------------------------------------------------------- */
+      const STORAGE_DOCS_KEY = 'gemini_negar_docs_v1';
+      const STORAGE_ACTIVE_KEY = 'gemini_negar_active_id_v1';
+
+      const state = {
+        docId: null,
+        activeColor: 'yellow',
+        autoHighlight: true,
+        fontSize: 15,
+        dirMode: 'smart-rtl', // 'smart-rtl' | 'force-rtl' | 'force-ltr'
+        history: [],
+        historyIndex: -1,
+        activeEditHlId: null,
+        pendingConfirmCallback: null,
+        autosaveTimer: null,
+      };
+
+      const COLOR_LABELS = {
+        yellow: { name: 'زرد', bg: '#fef08a', border: '#eab308' },
+        green:  { name: 'سبز', bg: '#bbf7d0', border: '#22c55e' },
+        blue:   { name: 'آبی', bg: '#bae6fd', border: '#0ea5e9' },
+        pink:   { name: 'صورتی', bg: '#fbcfe8', border: '#ec4899' },
+        orange: { name: 'نارنجی', bg: '#fed7aa', border: '#f97316' },
+      };
+
+      /* ارجاعات DOM */
+      const els = {
+        autosaveBadge: document.getElementById('autosave-badge'),
+        autosaveText: document.getElementById('autosave-text'),
+        btnOpenLibrary: document.getElementById('btn-open-library'),
+        libraryCountBadge: document.getElementById('library-count-badge'),
+        libraryModal: document.getElementById('library-modal'),
+        libraryList: document.getElementById('library-list'),
+        btnCloseLibrary: document.getElementById('btn-close-library'),
+        btnExportBackup: document.getElementById('btn-export-backup'),
+        inputImportBackup: document.getElementById('input-import-backup'),
+
+        importSection: document.getElementById('import-section'),
+        btnToggleImport: document.getElementById('btn-toggle-import'),
+        urlInput: document.getElementById('gemini-url-input'),
+        btnFetchLink: document.getElementById('btn-fetch-link'),
+        fetchIcon: document.getElementById('fetch-icon'),
+        fetchSpinner: document.getElementById('fetch-spinner'),
+        fetchBtnText: document.getElementById('fetch-btn-text'),
+        fetchFeedback: document.getElementById('fetch-feedback'),
+        smartPasteBox: document.getElementById('smart-paste-box'),
+        btnClearPaste: document.getElementById('btn-clear-paste'),
+        btnProcessPaste: document.getElementById('btn-process-paste'),
+        fileUploadInput: document.getElementById('file-upload-input'),
+        btnLoadSample: document.getElementById('btn-load-sample'),
+
+        docSheet: document.getElementById('document-sheet'),
+        docTitle: document.getElementById('doc-title'),
+        docDate: document.getElementById('doc-date'),
+        docSourceWrap: document.getElementById('doc-source-wrap'),
+        docSourceLink: document.getElementById('doc-source-link'),
+        docMessages: document.getElementById('document-messages'),
+
+        btnAutoHighlight: document.getElementById('btn-auto-highlight'),
+        autoHlDot: document.getElementById('auto-hl-dot'),
+        btnApplySelection: document.getElementById('btn-apply-selection'),
+        btnUndo: document.getElementById('btn-undo'),
+        btnRedo: document.getElementById('btn-redo'),
+        btnFontDec: document.getElementById('btn-font-dec'),
+        btnFontInc: document.getElementById('btn-font-inc'),
+        fontSizeLabel: document.getElementById('font-size-label'),
+        btnDirMode: document.getElementById('btn-dir-mode'),
+        dirModeLabel: document.getElementById('dir-mode-label'),
+        btnClearHighlights: document.getElementById('btn-clear-highlights'),
+        btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
+        highlightsSidebar: document.getElementById('highlights-sidebar'),
+        highlightsList: document.getElementById('highlights-list'),
+        hlCountBadge: document.getElementById('hl-count-badge'),
+        hlCountMobile: document.getElementById('hl-count-mobile'),
+        btnCopyHighlights: document.getElementById('btn-copy-highlights'),
+
+        optIncludeSummary: document.getElementById('opt-include-summary'),
+        optPageNumbers: document.getElementById('opt-page-numbers'),
+        optOnlyHighlights: document.getElementById('opt-only-highlights'),
+        printSummaryContainer: document.getElementById('print-summary-container'),
+        printSummaryList: document.getElementById('print-summary-list'),
+
+        selectionPopover: document.getElementById('selection-popover'),
+        editHlPopover: document.getElementById('edit-hl-popover'),
+        hlNoteInput: document.getElementById('hl-note-input'),
+        btnSaveHlNote: document.getElementById('btn-save-hl-note'),
+        btnRemoveSingleHl: document.getElementById('btn-remove-single-hl'),
+
+        btnDownloadPdf: document.getElementById('btn-download-pdf'),
+        btnVectorPdf: document.getElementById('btn-vector-pdf'),
+        pdfProgressModal: document.getElementById('pdf-progress-modal'),
+        pdfProgressText: document.getElementById('pdf-progress-text'),
+        pdfProgressBar: document.getElementById('pdf-progress-bar'),
+
+        confirmModal: document.getElementById('confirm-modal'),
+        confirmTitle: document.getElementById('confirm-title'),
+        confirmDesc: document.getElementById('confirm-desc'),
+        confirmCancel: document.getElementById('confirm-cancel'),
+        confirmOk: document.getElementById('confirm-ok'),
+        toastContainer: document.getElementById('toast-container'),
+      };
+
+      /* ---------------------------------------------------------------------
+         ۲. توابع کمکی عمومی (اعداد فارسی، تاریخ، Toast، Confirm)
+         --------------------------------------------------------------------- */
+      function toPersianDigits(input) {
+        const map = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+        return String(input).replace(/\d/g, (d) => map[Number(d)]);
+      }
+
+      function getPersianToday() {
+        try {
+          return new Intl.DateTimeFormat('fa-IR', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          }).format(new Date());
+        } catch (e) {
+          return new Date().toLocaleDateString();
+        }
+      }
+
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-900 text-white border-slate-700',
+          success: 'bg-emerald-700 text-white border-emerald-600',
+          warning: 'bg-amber-600 text-white border-amber-500',
+          error: 'bg-rose-700 text-white border-rose-600',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium leading-relaxed transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3600);
+      }
+
+      function showConfirm(title, desc, onConfirm) {
+        els.confirmTitle.textContent = title;
+        els.confirmDesc.textContent = desc;
+        state.pendingConfirmCallback = onConfirm;
+        els.confirmModal.classList.remove('hidden');
+      }
+
+      els.confirmCancel.addEventListener('click', () => {
+        els.confirmModal.classList.add('hidden');
+        state.pendingConfirmCallback = null;
+      });
+      els.confirmOk.addEventListener('click', () => {
+        els.confirmModal.classList.add('hidden');
+        if (typeof state.pendingConfirmCallback === 'function') {
+          state.pendingConfirmCallback();
+        }
+        state.pendingConfirmCallback = null;
+      });
+
+      /* کپی امن در کلیپ‌بورد (سازگار با iFrame) */
+      function safeCopyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('تمام هایلایت‌ها با موفقیت کپی شدند.', 'success');
+        } catch (err) {
+          showToast('خطا در کپی متن. لطفاً دستی انتخاب و کپی کنید.', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* تنظیمات امن کتابخانه Marked */
+      if (window.marked) {
+        marked.setOptions({
+          breaks: true,
+          gfm: true,
+        });
+      }
+
+      /* ---------------------------------------------------------------------
+         ۳. رندر گفتگو در صفحه سند و اصلاح هوشمند دوجهته (RTL / LTR)
+         --------------------------------------------------------------------- */
+      const PERSIAN_ARABIC_RX = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+      const LATIN_RX = /[A-Za-z]/;
+      // شناسایی کلمات یا عبارات انگلیسی داخل جمله فارسی بدون بلعیدن نقطه یا دونقطه انتهای جمله
+      const INLINE_LATIN_RUN_RX = /[A-Za-z](?:[A-Za-z0-9._+#\/:@&\-]*[A-Za-z0-9+#])?(?:[ \u00A0]+[A-Za-z0-9]+(?:[A-Za-z0-9._+#\/:@&\-]*[A-Za-z0-9+#])?)*/g;
+
+      function containsPersian(text) {
+        return PERSIAN_ARABIC_RX.test(text || '');
+      }
+
+      function containsLatin(text) {
+        return LATIN_RX.test(text || '');
+      }
+
+      function sanitizeHtmlString(html) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        // تبدیل فرمول‌های MathML/KaTeX کپی‌شده از صفحه جمینای به ساختار تمیز برای رندر مجدد با KaTeX
+        doc.querySelectorAll('.katex, math').forEach((mathNode) => {
+          const annotation = mathNode.querySelector('annotation[encoding="application/x-tex"], annotation');
+          if (annotation && annotation.textContent.trim()) {
+            const isDisplay = Boolean(mathNode.closest('.katex-display')) || mathNode.getAttribute('display') === 'block';
+            const holder = doc.createElement('span');
+            holder.setAttribute('data-raw-tex', annotation.textContent.trim());
+            holder.setAttribute('data-display', isDisplay ? 'true' : 'false');
+            const target = mathNode.closest('.katex-display') || mathNode.closest('.katex') || mathNode;
+            if (target.parentNode) {
+              target.parentNode.replaceChild(holder, target);
+            }
+          }
+        });
+
+        // حذف تگ‌های غیرمجاز و عناصر رابط کاربری مزاحم
+        doc.querySelectorAll('script, style, iframe, object, embed, form, input, button, nav, footer, header, svg').forEach((n) => n.remove());
+        // پاک کردن event handlerها و ویژگی‌های dir/align/style کپی‌شده از جمینای که قالب فارسی را خراب می‌کنند
+        const stripAttrs = new Set(['style', 'class', 'dir', 'align', 'width', 'height', 'bgcolor', 'color']);
+        doc.querySelectorAll('*').forEach((el) => {
+          Array.from(el.attributes).forEach((attr) => {
+            const name = attr.name.toLowerCase();
+            if (name.startsWith('on') || stripAttrs.has(name)) {
+              if (!el.classList.contains('hl-mark')) {
+                el.removeAttribute(attr.name);
+              }
+            }
+          });
+        });
+        return doc.body.innerHTML;
+      }
+
+      /* ---------------------------------------------------------------------
+         ۳-ب. پردازش و رندر فرمول‌های ریاضی و علمی LaTeX (مانند $30^{\circ} \text{C}$)
+         --------------------------------------------------------------------- */
+      function looksLikeInlineMath(expr) {
+        const trimmed = (expr || '').trim();
+        if (!trimmed || trimmed.length > 350) return false;
+        // اگر داخلش کاراکترهای ریاضی یا دستورات LaTeX مثل \circ یا ^ یا _ باشد قطعاً فرمول است
+        if (/[\\^_{}=+\-*/<>|±×÷°]/.test(trimmed)) return true;
+        // اگر متغیر کوتاه انگلیسی/یونانی باشد (مثل $x$ یا $n$)
+        if (/^[A-Za-z0-9.,\s()\[\]]{1,24}$/.test(trimmed) && /[A-Za-z]/.test(trimmed)) return true;
+        return false;
+      }
+
+      /* محافظت از فرمول‌های LaTeX پیش از اجرای marked.parse تا علامت‌های _ و \ خراب نشوند */
+      function protectMarkdownMath(md) {
+        const codePlaceholders = [];
+        const mathTokens = [];
+
+        // ۱. محافظت موقت از بلوک‌های کد و کدهای درون‌خطی تا علامت $ در کد تغییر نکند
+        let text = String(md || '').replace(/```[\s\S]*?```|`[^`\n]+`/g, (match) => {
+          const idx = codePlaceholders.length;
+          codePlaceholders.push(match);
+          return `@@CODE_GUARD_${idx}@@`;
+        });
+
+        const addMath = (expr, display) => {
+          const idx = mathTokens.length;
+          mathTokens.push({ expr: expr.trim(), display });
+          return `@@MATH_TOKEN_${idx}@@`;
+        };
+
+        // ۲. فرمول‌های بلوکی $$...$$ و \[...\]
+        text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => addMath(expr, true));
+        text = text.replace(/\\\[([\s\S]+?)\\\]/g, (_, expr) => addMath(expr, true));
+
+        // ۳. فرمول‌های درون‌خطی \(...\) و $...$
+        text = text.replace(/\\\((.+?)\\\)/g, (_, expr) => addMath(expr, false));
+        text = text.replace(/(?<!\\)\$(?!\s)((?:\\\$|[^$\n])+?)(?<!\s)\$/g, (full, expr) => {
+          return looksLikeInlineMath(expr) ? addMath(expr, false) : full;
+        });
+
+        // ۴. بازگرداندن بلوک‌های کد
+        text = text.replace(/@@CODE_GUARD_(\d+)@@/g, (_, idx) => codePlaceholders[Number(idx)]);
+
+        return { text, mathTokens };
+      }
+
+      /* جایگذاری نشانگرهای فرمول با تگ آماده رندر KaTeX پس از پردازش مارک‌داون */
+      function restoreMathTokensInHtml(html, mathTokens) {
+        if (!mathTokens || !mathTokens.length) return html;
+        return html.replace(/@@MATH_TOKEN_(\d+)@@/g, (_, idx) => {
+          const item = mathTokens[Number(idx)];
+          if (!item) return '';
+          return `<span data-raw-tex="${escapeHtml(item.expr)}" data-display="${item.display ? 'true' : 'false'}"></span>`;
+        });
+      }
+
+      /* ساخت المنت KaTeX آماده و ایزوله‌شده برای قرارگیری بی‌نقص در متن فارسی */
+      function createRenderedMathElement(tex, display) {
+        const wrapper = document.createElement('span');
+        wrapper.className = display ? 'math-wrapper math-display' : 'math-wrapper';
+        wrapper.setAttribute('dir', 'ltr');
+        wrapper.dataset.tex = tex;
+        wrapper.dataset.display = display ? 'true' : 'false';
+
+        if (window.katex && typeof window.katex.render === 'function') {
+          try {
+            window.katex.render(tex, wrapper, {
+              displayMode: Boolean(display),
+              throwOnError: false,
+              strict: false,
+              trust: false,
+            });
+            return wrapper;
+          } catch (err) {
+            console.warn('KaTeX render fallback:', err);
+          }
+        }
+        wrapper.textContent = tex;
+        return wrapper;
+      }
+
+      /* رندر تمام فرمول‌های LaTeX موجود در یک بلوک پیام (چه از مارک‌داون و چه از جایگذاری HTML) */
+      function renderLatexInElement(rootEl) {
+        // ۱. رندر تگ‌های مشخص‌شده با data-raw-tex
+        rootEl.querySelectorAll('[data-raw-tex]').forEach((node) => {
+          const tex = node.getAttribute('data-raw-tex') || '';
+          const isDisplay = node.getAttribute('data-display') === 'true';
+          const rendered = createRenderedMathElement(tex, isDisplay);
+          node.parentNode.replaceChild(rendered, node);
+        });
+
+        // ۲. شناسایی و رندر فرمول‌های خام باقی‌مانده در نودهای متنی (مثلاً متن‌های پیست‌شده از HTML)
+        const mathRegex = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|(?<!\\)\$(?!\s)((?:\\\$|[^$\n])+?)(?<!\s)\$/g;
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const v = node.nodeValue;
+            if (!v || (!v.includes('$') && !v.includes('\\(') && !v.includes('\\['))) {
+              return NodeFilter.FILTER_SKIP;
+            }
+            const p = node.parentElement;
+            if (!p || p.closest('pre, code, kbd, .math-wrapper, .katex, .list-marker')) {
+              return NodeFilter.FILTER_SKIP;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+
+        const textNodes = [];
+        let cur;
+        while ((cur = walker.nextNode())) textNodes.push(cur);
+
+        textNodes.forEach((textNode) => {
+          const val = textNode.nodeValue;
+          mathRegex.lastIndex = 0;
+          let match;
+          let lastIdx = 0;
+          let changed = false;
+          const frag = document.createDocumentFragment();
+
+          while ((match = mathRegex.exec(val)) !== null) {
+            const displayExpr = match[1] || match[2];
+            const inlineParenExpr = match[3];
+            const inlineDollarExpr = match[4];
+
+            if (inlineDollarExpr && !looksLikeInlineMath(inlineDollarExpr)) {
+              continue;
+            }
+
+            const expr = (displayExpr || inlineParenExpr || inlineDollarExpr || '').trim();
+            const isDisplay = Boolean(displayExpr);
+            if (!expr) continue;
+
+            changed = true;
+            if (match.index > lastIdx) {
+              frag.appendChild(document.createTextNode(val.slice(lastIdx, match.index)));
+            }
+            frag.appendChild(createRenderedMathElement(expr, isDisplay));
+            lastIdx = match.index + match[0].length;
+          }
+
+          if (changed) {
+            if (lastIdx < val.length) {
+              frag.appendChild(document.createTextNode(val.slice(lastIdx)));
+            }
+            textNode.parentNode.replaceChild(frag, textNode);
+          }
+        });
+      }
+
+      /* تشخیص جهت یک بلوک متنی بر اساس حالت فعلی سند */
+      function resolveBlockDirection(text) {
+        if (state.dirMode === 'force-rtl') return 'rtl';
+        if (state.dirMode === 'force-ltr') return 'ltr';
+        // در حالت هوشمند فارسی: هر بلوکی که حتی یک حرف فارسی داشته باشد حتماً راست‌چین است
+        // حتی اگر جمله با یک کلمه انگلیسی مثل React یا Python شروع شود!
+        if (containsPersian(text)) return 'rtl';
+        if (containsLatin(text)) return 'ltr';
+        return 'rtl';
+      }
+
+      /* ایزوله‌سازی کلمات و عبارات انگلیسی درون بلوک‌های فارسی تا چیدمان و پرانتزها به‌هم نریزند */
+      function wrapInlineLatinRuns(rootEl) {
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const val = node.nodeValue;
+            if (!val || !LATIN_RX.test(val)) return NodeFilter.FILTER_SKIP;
+            const parent = node.parentElement;
+            if (!parent) return NodeFilter.FILTER_SKIP;
+            // بلوک‌های کد، تگ‌های ایزوله‌شده قبلی و بلوک‌های تماماً چپ‌چین دست‌نخورده بمانند
+            if (parent.closest('pre, code, kbd, .ltr-inline, .list-marker, .block-ltr, .math-wrapper, .katex')) {
+              return NodeFilter.FILTER_SKIP;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+
+        const nodesToProcess = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          nodesToProcess.push(n);
+        }
+
+        nodesToProcess.forEach((textNode) => {
+          const text = textNode.nodeValue;
+          INLINE_LATIN_RUN_RX.lastIndex = 0;
+          let match;
+          let lastIdx = 0;
+          let changed = false;
+          const frag = document.createDocumentFragment();
+
+          while ((match = INLINE_LATIN_RUN_RX.exec(text)) !== null) {
+            changed = true;
+            if (match.index > lastIdx) {
+              frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+            }
+            const span = document.createElement('span');
+            span.className = 'ltr-inline';
+            span.setAttribute('dir', 'ltr');
+            span.textContent = match[0];
+            frag.appendChild(span);
+            lastIdx = match.index + match[0].length;
+          }
+
+          if (changed) {
+            if (lastIdx < text.length) {
+              frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+            }
+            textNode.parentNode.replaceChild(frag, textNode);
+          }
+        });
+      }
+
+      /* افزودن یا به‌روزرسانی بولت‌ها و شماره‌های لیست به صورت کاملاً سازگار با RTL و PDF */
+      function enhanceLists(rootEl) {
+        rootEl.querySelectorAll('ul, ol').forEach((listEl) => {
+          const isOrdered = listEl.tagName === 'OL';
+          const listDir = resolveBlockDirection(listEl.textContent);
+          listEl.classList.remove('block-rtl', 'block-ltr');
+          listEl.classList.add(listDir === 'ltr' ? 'block-ltr' : 'block-rtl');
+          listEl.setAttribute('dir', listDir);
+
+          // تعیین عمق تو در تویی برای انتخاب بولت توپر یا توخالی
+          let depth = 0;
+          let p = listEl.parentElement;
+          while (p && p !== rootEl) {
+            if (p.tagName === 'UL' || p.tagName === 'OL') depth++;
+            p = p.parentElement;
+          }
+
+          let itemIndex = Number(listEl.getAttribute('start')) || 1;
+          Array.from(listEl.children).forEach((child) => {
+            if (child.tagName !== 'LI') return;
+
+            // جهت هر آیتم لیست: اگر لیست فارسی است، آیتم هم راست‌چین بماند تا بولت‌ها یک‌دست در سمت راست باشند
+            const liDir = listDir === 'rtl'
+              ? 'rtl'
+              : resolveBlockDirection(child.textContent);
+
+            child.classList.remove('block-rtl', 'block-ltr');
+            child.classList.add(liDir === 'ltr' ? 'block-ltr' : 'block-rtl');
+            child.setAttribute('dir', liDir);
+
+            let marker = child.querySelector(':scope > .list-marker');
+            if (!marker) {
+              marker = document.createElement('span');
+              marker.className = 'list-marker';
+              marker.setAttribute('aria-hidden', 'true');
+              child.insertBefore(marker, child.firstChild);
+            }
+
+            if (isOrdered) {
+              marker.textContent = liDir === 'rtl'
+                ? `${toPersianDigits(itemIndex)}.`
+                : `${itemIndex}.`;
+            } else {
+              marker.textContent = depth === 0 ? '•' : (depth === 1 ? '◦' : '▪');
+            }
+            itemIndex++;
+          });
+        });
+      }
+
+      /* اعمال هوشمند جهت متن، لیست‌ها و ایزوله‌سازی کلمات انگلیسی روی یک کانتینر پیام */
+      function applySmartDirection(contentEl, { wrapLatin = true } = {}) {
+        const rootDir = resolveBlockDirection(contentEl.textContent);
+        contentEl.setAttribute('dir', rootDir);
+        contentEl.style.direction = rootDir;
+        contentEl.style.textAlign = rootDir === 'ltr' ? 'left' : 'right';
+
+        // ۱. تنظیم جهت بلوک‌های متنی (پاراگراف، تیتر، نقل‌قول، جدول)
+        const blockSelectors = 'p, h1, h2, h3, h4, h5, h6, blockquote, td, th';
+        contentEl.querySelectorAll(blockSelectors).forEach((el) => {
+          const dir = resolveBlockDirection(el.textContent);
+          el.classList.remove('block-rtl', 'block-ltr');
+          el.classList.add(dir === 'ltr' ? 'block-ltr' : 'block-rtl');
+          el.setAttribute('dir', dir);
+        });
+
+        // ۲. بلوک‌های کد همیشه چپ‌چین بمانند
+        contentEl.querySelectorAll('pre').forEach((pre) => {
+          pre.setAttribute('dir', 'ltr');
+          pre.classList.add('block-ltr');
+        });
+        contentEl.querySelectorAll('code').forEach((code) => {
+          if (!code.closest('pre') && !containsPersian(code.textContent)) {
+            code.setAttribute('dir', 'ltr');
+          }
+        });
+
+        // ۳. بازسازی دقیق بولت‌ها و شماره‌های لیست در جهت درست
+        enhanceLists(contentEl);
+
+        // ۴. ایزوله‌سازی کلمات انگلیسی داخل متن فارسی (فقط در زمان رندر اولیه تا هایلایت‌ها تغییر نکنند)
+        if (wrapLatin) {
+          wrapInlineLatinRuns(contentEl);
+        }
+      }
+
+      /* اعمال مجدد جهت روی تمام پیام‌های سند هنگام کلیک روی دکمه تغییر جهت */
+      function refreshAllMessagesDirection() {
+        els.docMessages.querySelectorAll('.highlightable-content').forEach((contentEl) => {
+          applySmartDirection(contentEl, { wrapLatin: false });
+        });
+      }
+
+      function renderMessages(messages, { title = '', sourceUrl = '', isNewDoc = true, skipSave = false } = {}) {
+        if (isNewDoc) {
+          state.docId = generateDocId();
+        } else if (!state.docId) {
+          state.docId = generateDocId();
+        }
+
+        if (title) {
+          els.docTitle.textContent = title;
+        }
+        els.docDate.textContent = getPersianToday();
+
+        if (sourceUrl) {
+          els.docSourceWrap.classList.remove('hidden');
+          els.docSourceLink.href = sourceUrl;
+          els.docSourceLink.textContent = sourceUrl;
+        } else {
+          els.docSourceWrap.classList.add('hidden');
+          els.docSourceLink.removeAttribute('href');
+          els.docSourceLink.textContent = '';
+        }
+
+        els.docMessages.innerHTML = '';
+
+        messages.forEach((msg) => {
+          const isUser = msg.role === 'user';
+          const card = document.createElement('section');
+          card.className = `message-card group relative rounded-2xl border p-4 sm:p-5 transition ${
+            isUser
+              ? 'bg-indigo-50/55 border-indigo-200/80'
+              : 'bg-white border-slate-200/90'
+          }`;
+          card.dataset.role = msg.role;
+
+          // نوار بالای هر پیام (نقش + دکمه حذف پیام برای تمیز کردن پیش از PDF)
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-center justify-between gap-2 mb-2.5 pb-2 border-b ' + (isUser ? 'border-indigo-200/60' : 'border-slate-100');
+
+          const badge = document.createElement('div');
+          badge.className = 'flex items-center gap-2 text-xs font-extrabold ' + (isUser ? 'text-indigo-800' : 'text-slate-700');
+          badge.innerHTML = isUser
+            ? `<span class="w-6 h-6 rounded-lg bg-indigo-600 text-white inline-flex items-center justify-center text-[11px]">شما</span><span>پرسش کاربر</span>`
+            : `<span class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white inline-flex items-center justify-center text-xs">✦</span><span>پاسخ جمینای</span>`;
+
+          const actions = document.createElement('div');
+          actions.className = 'no-print flex items-center gap-1 opacity-70 group-hover:opacity-100 transition';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'حذف این پیام از سند و PDF';
+          delBtn.className = 'btn-delete-msg text-[11px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg transition cursor-pointer';
+          delBtn.textContent = 'حذف پیام';
+          actions.appendChild(delBtn);
+
+          topRow.appendChild(badge);
+          topRow.appendChild(actions);
+
+          // بدنه محتوای قابل هایلایت
+          const contentDiv = document.createElement('div');
+          contentDiv.className = 'highlightable-content prose-fa';
+
+          if (msg.isHtml) {
+            contentDiv.innerHTML = sanitizeHtmlString(msg.content);
+          } else if (window.marked) {
+            const { text: protectedMd, mathTokens } = protectMarkdownMath(msg.content || '');
+            const parsedHtml = sanitizeHtmlString(marked.parse(protectedMd));
+            contentDiv.innerHTML = restoreMathTokensInHtml(parsedHtml, mathTokens);
+          } else {
+            contentDiv.textContent = msg.content || '';
+          }
+
+          // رندر فرمول‌های ریاضی و علمی با KaTeX پیش از اعمال اصلاحات دوجهته
+          renderLatexInElement(contentDiv);
+
+          // اعمال اصلاح دوجهته فارسی/انگلیسی، بولت‌های راست‌چین و ایزوله‌سازی کلمات انگلیسی
+          applySmartDirection(contentDiv, { wrapLatin: true });
+
+          card.appendChild(topRow);
+          card.appendChild(contentDiv);
+          els.docMessages.appendChild(card);
+        });
+
+        // بازنشانی تاریخچه Undo/Redo
+        state.history = [];
+        state.historyIndex = -1;
+        saveHistorySnapshot({ skipAutoSave: skipSave });
+        refreshHighlightsPanel();
+        if (!skipSave) {
+          autoSaveCurrentDocument();
+        }
+      }
+
+      /* ---------------------------------------------------------------------
+         ۳-ج. سیستم ذخیره‌سازی دائمی و کتابخانه گفتگوها (LocalStorage + پشتیبان JSON)
+         --------------------------------------------------------------------- */
+      function generateDocId() {
+        return 'doc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function readSavedDocs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_DOCS_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function writeSavedDocs(docs) {
+        try {
+          localStorage.setItem(STORAGE_DOCS_KEY, JSON.stringify(docs));
+          updateLibraryCountBadge(docs.length);
+          return true;
+        } catch (err) {
+          console.warn('Storage save error:', err);
+          showToast('فضای ذخیره مرورگر پر شده یا محدود است. از «ذخیره پشتیبان (JSON)» استفاده کنید.', 'warning');
+          return false;
+        }
+      }
+
+      function setActiveDocIdInStorage(id) {
+        try {
+          if (id) localStorage.setItem(STORAGE_ACTIVE_KEY, id);
+          else localStorage.removeItem(STORAGE_ACTIVE_KEY);
+        } catch (err) {
+          // نادیده گرفتن در صورت محدودیت iFrame
+        }
+      }
+
+      function getActiveDocIdFromStorage() {
+        try {
+          return localStorage.getItem(STORAGE_ACTIVE_KEY) || '';
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function updateLibraryCountBadge(count) {
+        if (els.libraryCountBadge) {
+          els.libraryCountBadge.textContent = toPersianDigits(count);
+        }
+      }
+
+      function flashAutoSaveIndicator(label = 'ذخیره خودکار شد') {
+        if (!els.autosaveText || !els.autosaveBadge) return;
+        els.autosaveText.textContent = label;
+        els.autosaveBadge.classList.add('ring-2', 'ring-emerald-300');
+        clearTimeout(state.autosaveTimer);
+        state.autosaveTimer = setTimeout(() => {
+          els.autosaveBadge.classList.remove('ring-2', 'ring-emerald-300');
+        }, 1200);
+      }
+
+      function autoSaveCurrentDocument() {
+        if (!els.docMessages.children.length) return;
+        if (!state.docId) state.docId = generateDocId();
+
+        const docs = readSavedDocs();
+        const hlCount = collectHighlights().length;
+        const sourceHref = !els.docSourceWrap.classList.contains('hidden') ? els.docSourceLink.textContent : '';
+
+        const record = {
+          id: state.docId,
+          title: (els.docTitle.textContent || '').trim() || 'گفتگوی بدون عنوان',
+          date: els.docDate.textContent || getPersianToday(),
+          sourceUrl: sourceHref,
+          html: els.docMessages.innerHTML,
+          fontSize: state.fontSize,
+          dirMode: state.dirMode,
+          highlightCount: hlCount,
+          updatedAt: Date.now(),
+        };
+
+        const idx = docs.findIndex((d) => d.id === state.docId);
+        if (idx >= 0) {
+          docs[idx] = record;
+        } else {
+          docs.unshift(record);
+        }
+
+        // نگهداری حداکثر ۲۵ گفتگوی اخیر برای جلوگیری از پر شدن حافظه مرورگر
+        const trimmed = docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 25);
+        if (writeSavedDocs(trimmed)) {
+          setActiveDocIdInStorage(state.docId);
+          flashAutoSaveIndicator(hlCount > 0 ? `ذخیره شد (${toPersianDigits(hlCount)} هایلایت)` : 'ذخیره خودکار شد');
+        }
+      }
+
+      function openSavedDocument(docObj) {
+        if (!docObj || !docObj.html) return;
+        state.docId = docObj.id || generateDocId();
+        els.docTitle.textContent = docObj.title || 'گفتگوی جمینای';
+        els.docDate.textContent = docObj.date || getPersianToday();
+
+        if (docObj.sourceUrl) {
+          els.docSourceWrap.classList.remove('hidden');
+          els.docSourceLink.href = docObj.sourceUrl;
+          els.docSourceLink.textContent = docObj.sourceUrl;
+        } else {
+          els.docSourceWrap.classList.add('hidden');
+          els.docSourceLink.removeAttribute('href');
+          els.docSourceLink.textContent = '';
+        }
+
+        els.docMessages.innerHTML = docObj.html;
+
+        if (docObj.fontSize) {
+          state.fontSize = Math.max(12, Math.min(22, Number(docObj.fontSize) || 15));
+          els.docMessages.style.fontSize = `${state.fontSize}px`;
+          els.fontSizeLabel.textContent = toPersianDigits(state.fontSize);
+        }
+        if (docObj.dirMode) {
+          state.dirMode = docObj.dirMode;
+          const modeMeta = DIR_MODES.find((m) => m.id === state.dirMode) || DIR_MODES[0];
+          els.dirModeLabel.textContent = modeMeta.label;
+        }
+
+        // رندر مجدد هر فرمول خام احتمالی در اسناد قدیمی
+        els.docMessages.querySelectorAll('.highlightable-content').forEach((el) => {
+          renderLatexInElement(el);
+        });
+
+        setActiveDocIdInStorage(state.docId);
+        state.history = [];
+        state.historyIndex = -1;
+        saveHistorySnapshot({ skipAutoSave: true });
+        refreshHighlightsPanel();
+        flashAutoSaveIndicator('بازیابی شد');
+      }
+
+      function restoreLastSavedDocument() {
+        const docs = readSavedDocs();
+        updateLibraryCountBadge(docs.length);
+        if (!docs.length) return false;
+
+        const activeId = getActiveDocIdFromStorage();
+        const target = docs.find((d) => d.id === activeId) || docs[0];
+        if (!target) return false;
+
+        openSavedDocument(target);
+        return true;
+      }
+
+      function formatSavedTime(ts) {
+        if (!ts) return '';
+        try {
+          return new Intl.DateTimeFormat('fa-IR', {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }).format(new Date(ts));
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function renderLibraryModal() {
+        const docs = readSavedDocs();
+        updateLibraryCountBadge(docs.length);
+        els.libraryList.innerHTML = '';
+
+        if (!docs.length) {
+          els.libraryList.innerHTML = `
+            <div class="text-center py-10 text-slate-400 space-y-2">
+              <div class="text-3xl">📚</div>
+              <p class="text-sm font-medium">هنوز گفتگویی در کتابخانه شما ذخیره نشده است.</p>
+              <p class="text-xs">به محض وارد کردن یک گفتگو یا هایلایت کردن متن، به‌صورت خودکار اینجا ذخیره می‌شود.</p>
+            </div>
+          `;
+          return;
+        }
+
+        docs.forEach((doc) => {
+          const isCurrent = doc.id === state.docId;
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-xl border transition flex items-center justify-between gap-3 ${
+            isCurrent
+              ? 'bg-indigo-50/70 border-indigo-300 ring-1 ring-indigo-200'
+              : 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-slate-50/70'
+          }`;
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1 cursor-pointer';
+          info.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(doc.title || 'گفتگوی بدون عنوان')}</span>
+              ${isCurrent ? '<span class="shrink-0 px-2 py-0.5 text-[10px] font-bold bg-indigo-600 text-white rounded-full">باز است</span>' : ''}
+            </div>
+            <div class="mt-1 flex items-center gap-3 text-[11px] text-slate-500">
+              <span>🖍️ ${toPersianDigits(doc.highlightCount || 0)} هایلایت</span>
+              <span>🕒 ${escapeHtml(formatSavedTime(doc.updatedAt) || doc.date || '')}</span>
+            </div>
+          `;
+          info.addEventListener('click', () => {
+            openSavedDocument(doc);
+            els.libraryModal.classList.add('hidden');
+            showToast('گفتگو به همراه تمام هایلایت‌هایش باز شد.', 'success');
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5 shrink-0';
+
+          if (!isCurrent) {
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition cursor-pointer';
+            openBtn.textContent = 'باز کردن';
+            openBtn.addEventListener('click', () => {
+              openSavedDocument(doc);
+              els.libraryModal.classList.add('hidden');
+              showToast('گفتگو به همراه تمام هایلایت‌هایش باز شد.', 'success');
+            });
+            actions.appendChild(openBtn);
+          }
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer';
+          delBtn.textContent = 'حذف';
+          delBtn.addEventListener('click', () => {
+            showConfirm(
+              'حذف از کتابخانه',
+              `آیا از حذف گفتگوی «${doc.title || 'بدون عنوان'}» و هایلایت‌های آن مطمئن هستید؟`,
+              () => {
+                const updated = readSavedDocs().filter((d) => d.id !== doc.id);
+                writeSavedDocs(updated);
+                if (state.docId === doc.id) {
+                  if (updated.length > 0) openSavedDocument(updated[0]);
+                  else loadSampleConversation({ skipSave: true });
+                }
+                renderLibraryModal();
+                showToast('گفتگو از کتابخانه حذف شد.', 'info');
+              }
+            );
+          });
+          actions.appendChild(delBtn);
+
+          card.appendChild(info);
+          card.appendChild(actions);
+          els.libraryList.appendChild(card);
+        });
+      }
+
+      /* ذخیره و بازیابی فایل پشتیبان JSON برای انتقال بین دستگاه‌ها یا مرورگرها */
+      function exportBackupJson() {
+        autoSaveCurrentDocument();
+        const docs = readSavedDocs();
+        if (!docs.length) {
+          showToast('هیچ گفتگوی ذخیره‌شده‌ای برای پشتیبان‌گیری وجود ندارد.', 'warning');
+          return;
+        }
+        const blob = new Blob([JSON.stringify({ app: 'gemini-negar', version: 1, docs }, null, 2)], {
+          type: 'application/json;charset=utf-8',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gemini-negar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('فایل پشتیبان هایلایت‌ها (JSON) دانلود شد.', 'success');
+      }
+
+      function importBackupJsonFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.docs) ? parsed.docs : []);
+            if (!incoming.length) {
+              showToast('فایل پشتیبان معتبر نیست یا خالی است.', 'error');
+              return;
+            }
+            const existing = readSavedDocs();
+            const map = new Map(existing.map((d) => [d.id, d]));
+            incoming.forEach((d) => {
+              if (d && d.id && d.html) map.set(d.id, d);
+            });
+            const merged = Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            writeSavedDocs(merged);
+            openSavedDocument(incoming[0]);
+            renderLibraryModal();
+            showToast(`${toPersianDigits(incoming.length)} گفتگو با موفقیت بازیابی شد!`, 'success');
+          } catch (err) {
+            showToast('خطا در خواندن فایل پشتیبان JSON.', 'error');
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      /* ---------------------------------------------------------------------
+         ۴. دریافت خودکار از لینک Share جمینای + تحلیل هوشمند متن
+         --------------------------------------------------------------------- */
+      function setFetchLoading(isLoading) {
+        els.btnFetchLink.disabled = isLoading;
+        els.fetchIcon.classList.toggle('hidden', isLoading);
+        els.fetchSpinner.classList.toggle('hidden', !isLoading);
+        els.fetchBtnText.textContent = isLoading ? 'در حال دریافت محتوا...' : 'دریافت مطالب گفتگو';
+      }
+
+      function showFetchFeedback(html, type = 'info') {
+        const styles = {
+          info: 'bg-indigo-50 border border-indigo-200 text-indigo-900',
+          success: 'bg-emerald-50 border border-emerald-200 text-emerald-900',
+          warning: 'bg-amber-50 border border-amber-300 text-amber-950',
+          error: 'bg-rose-50 border border-rose-200 text-rose-900',
+        };
+        els.fetchFeedback.className = `mt-3 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed ${styles[type]}`;
+        els.fetchFeedback.innerHTML = html;
+        els.fetchFeedback.classList.remove('hidden');
+      }
+
+      /* پاکسازی متن‌های مزاحم رابط کاربری گوگل/جمینای از خروجی خام */
+      function cleanGeminiNoise(rawText) {
+        const junkLines = [
+          /^sign in$/i,
+          /^published using gemini$/i,
+          /^opens in a new window$/i,
+          /^gemini apps privacy hub$/i,
+          /^google privacy policy$/i,
+          /^terms of service$/i,
+          /^created with gemini/i,
+          /^try gemini$/i,
+          /^conversation with gemini$/i,
+          /^report legal issue$/i,
+          /^show drafts$/i,
+          /^listen$/i,
+          /^share & export$/i,
+          /^copy$/i,
+          /^verifying you are human/i,
+        ];
+
+        return rawText
+          .split('\n')
+          .filter((line) => {
+            const trimmed = line.trim();
+            if (!trimmed) return true;
+            return !junkLines.some((rx) => rx.test(trimmed));
+          })
+          .join('\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+
+      /* تشخیص اینکه آیا صفحه برگردانده‌شده صفحه خطا/لاگین گوگل است یا خیر */
+      function looksLikeBlockedOrEmpty(text) {
+        if (!text || text.trim().length < 90) return true;
+        const lower = text.toLowerCase();
+        const blockSignals = [
+          'before you continue to google',
+          'sign in to continue',
+          'javascript is disabled',
+          'enable javascript',
+          'captcha',
+          'unusual traffic from your computer',
+          'something went wrong',
+          'page not found',
+        ];
+        const hitBlock = blockSignals.some((s) => lower.includes(s));
+        // اگر خیلی کوتاه بود و سیگنال بلاک داشت
+        if (hitBlock && text.trim().length < 1800) return true;
+        return false;
+      }
+
+      /* تفکیک متن مارک‌داون یا ساده به پیام‌های کاربر و جمینای */
+      function parseConversationText(rawText) {
+        const cleaned = cleanGeminiNoise(rawText);
+        let extractedTitle = '';
+
+        // استخراج عنوان در صورت وجود Title: در خروجی Jina Reader
+        let bodyText = cleaned;
+        const titleMatch = bodyText.match(/^Title:\s*(.+)$/m);
+        if (titleMatch) {
+          extractedTitle = titleMatch[1].replace(/\s*[-–|]\s*Gemini.*$/i, '').trim();
+          bodyText = bodyText
+            .replace(/^Title:.*$/m, '')
+            .replace(/^URL Source:.*$/m, '')
+            .replace(/^Published Time:.*$/m, '')
+            .replace(/^Markdown Content:\s*$/m, '')
+            .trim();
+        }
+
+        // تلاش برای تشخیص نوبت‌های گفتگو (الگوهای رایج کپی از جمینای)
+        const splitRegex = /(?:^|\n)(?:(?:You said|کاربر|شما|User|Prompt)\s*:?|(?:Gemini said|جمینای|Gemini|Model|پاسخ جمینای)\s*:?)\s*\n/gi;
+        const markers = [...bodyText.matchAll(splitRegex)];
+
+        if (markers.length >= 1) {
+          const messages = [];
+          for (let i = 0; i < markers.length; i++) {
+            const m = markers[i];
+            const headerStr = m[0].toLowerCase();
+            const role = /you said|کاربر|شما|user|prompt/.test(headerStr) ? 'user' : 'model';
+            const startIdx = m.index + m[0].length;
+            const endIdx = i + 1 < markers.length ? markers[i + 1].index : bodyText.length;
+            const chunk = bodyText.slice(startIdx, endIdx).trim();
+            if (chunk) {
+              messages.push({ role, content: chunk, isHtml: false });
+            }
+          }
+          if (messages.length > 0) {
+            return { title: extractedTitle, messages };
+          }
+        }
+
+        // اگر نوبت صریح پیدا نشد، بر اساس جداکننده افقی یا کل متن یکپارچه
+        return {
+          title: extractedTitle,
+          messages: [{ role: 'model', content: bodyText, isHtml: false }],
+        };
+      }
+
+      /* تلاش چندلایه برای دریافت لینک Share جمینای */
+      async function handleFetchGeminiLink() {
+        const rawUrl = els.urlInput.value.trim();
+        if (!rawUrl) {
+          showToast('لطفاً ابتدا لینک اشتراک‌گذاری جمینای را وارد کنید.', 'warning');
+          els.urlInput.focus();
+          return;
+        }
+
+        let normalizedUrl = rawUrl;
+        if (!/^https?:\/\//i.test(normalizedUrl)) {
+          normalizedUrl = 'https://' + normalizedUrl;
+        }
+
+        try {
+          new URL(normalizedUrl);
+        } catch (e) {
+          showToast('فرمت لینک واردشده معتبر نیست.', 'error');
+          return;
+        }
+
+        setFetchLoading(true);
+        els.fetchFeedback.classList.add('hidden');
+
+        let fetchedText = '';
+        let fetchedHtml = '';
+
+        // لایه ۱: استفاده از Jina Reader (رندرکننده صفحات پویا به Markdown)
+        try {
+          const jinaRes = await fetch(`https://r.jina.ai/${normalizedUrl}`, {
+            method: 'GET',
+            headers: { Accept: 'text/plain' },
+          });
+          if (jinaRes.ok) {
+            const txt = await jinaRes.text();
+            if (!looksLikeBlockedOrEmpty(txt)) {
+              fetchedText = txt;
+            }
+          }
+        } catch (err) {
+          console.warn('Jina fetch skipped:', err);
+        }
+
+        // لایه ۲: تلاش از طریق AllOrigins در صورت عدم موفقیت لایه اول
+        if (!fetchedText) {
+          try {
+            const proxyRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(normalizedUrl)}`);
+            if (proxyRes.ok) {
+              const data = await proxyRes.json();
+              if (data && data.contents) {
+                const parsedDoc = new DOMParser().parseFromString(data.contents, 'text/html');
+                // حذف اسکریپت‌ها و استایل‌ها برای بررسی متن خالص
+                parsedDoc.querySelectorAll('script, style, noscript').forEach((n) => n.remove());
+                const candidateText = (parsedDoc.body?.innerText || parsedDoc.body?.textContent || '').trim();
+                if (!looksLikeBlockedOrEmpty(candidateText)) {
+                  fetchedHtml = data.contents;
+                  fetchedText = candidateText;
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('AllOrigins fetch skipped:', err);
+          }
+        }
+
+        setFetchLoading(false);
+
+        if (fetchedText) {
+          const parsed = parseConversationText(fetchedText);
+          renderMessages(parsed.messages, {
+            title: parsed.title || 'گفتگوی دریافت‌شده از جمینای',
+            sourceUrl: normalizedUrl,
+          });
+          showFetchFeedback(
+            `✅ محتوای گفتگو با موفقیت دریافت شد! اکنون می‌توانید هر بخش از متن را انتخاب و هایلایت کنید و سپس دکمه <strong>«دانلود PDF»</strong> را بزنید.`,
+            'success'
+          );
+          showToast('محتوای لینک با موفقیت بارگذاری شد!', 'success');
+          els.docSheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          // نمایش راهنمای تعاملی دقیق در صورت مسدود شدن توسط گوگل
+          showFetchFeedback(
+            `
+            <div class="space-y-2">
+              <p class="font-bold text-amber-900">⚠️ گوگل اجازه خواندن مستقیم این لینک را از مرورگر نداد (محدودیت امنیتی CORS / جاوااسکریپت).</p>
+              <p>برای آوردن کامل و بدون نقص این گفتگو در ۳ ثانیه، این ۳ قدم ساده را انجام دهید:</p>
+              <ol class="list-decimal pr-5 space-y-1 text-amber-950">
+                <li>لینک را در تب جدید باز کنید: <a href="${normalizedUrl}" target="_blank" rel="noopener" class="underline font-bold text-indigo-700">باز کردن لینک گفتگو ↗</a></li>
+                <li>در صفحه جمینای کلیدهای <kbd class="px-1.5 py-0.5 bg-white border rounded font-mono">Ctrl+A</kbd> و سپس <kbd class="px-1.5 py-0.5 bg-white border rounded font-mono">Ctrl+C</kbd> را بزنید.</li>
+                <li>روی دکمه زیر کلیک کنید و با <kbd class="px-1.5 py-0.5 bg-white border rounded font-mono">Ctrl+V</kbd> جایگذاری کنید (تمام فرمت‌ها، کدها و تیترها حفظ می‌شوند).</li>
+              </ol>
+              <button id="btn-jump-to-paste" type="button" class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer">
+                رفتن به تب جایگذاری هوشمند ←
+              </button>
+            </div>
+            `,
+            'warning'
+          );
+
+          const jumpBtn = document.getElementById('btn-jump-to-paste');
+          if (jumpBtn) {
+            jumpBtn.addEventListener('click', () => {
+              switchImportTab('paste');
+              els.smartPasteBox.focus();
+            });
+          }
+        }
+      }
+
+      /* پردازش محتوای جایگذاری‌شده در تب جایگذاری هوشمند (پشتیبانی از Rich HTML و Markdown) */
+      function processSmartPaste() {
+        const htmlContent = els.smartPasteBox.innerHTML.trim();
+        const plainText = (els.smartPasteBox.innerText || '').trim();
+
+        if (!plainText) {
+          showToast('کادر جایگذاری خالی است! ابتدا متن گفتگو را پیست کنید.', 'warning');
+          return;
+        }
+
+        // اگر محتوای HTML دارای تگ‌های ساختاری جمینای یا تگ‌های غنی باشد
+        const tempDoc = new DOMParser().parseFromString(htmlContent, 'text/html');
+        const hasRichBlocks = tempDoc.querySelectorAll('h1, h2, h3, pre, table, ul, ol, strong, b, p').length >= 2;
+
+        // تلاش برای تفکیک اگر نوبت‌های "You said" / "Gemini said" وجود دارد
+        const hasTurnMarkers = /(?:You said|Gemini said|شما|جمینای|کاربر)\s*:?\s*\n/i.test(plainText);
+
+        if (hasTurnMarkers && !tempDoc.querySelector('table')) {
+          const parsed = parseConversationText(plainText);
+          renderMessages(parsed.messages, {
+            title: parsed.title || 'گفتگوی جمینای',
+            sourceUrl: els.urlInput.value.trim(),
+          });
+        } else if (hasRichBlocks) {
+          // پاکسازی نودهای مزاحم UI جمینای از HTML پیست‌شده
+          const junkSelectors = ['button', 'nav', 'header', 'footer', 'svg', 'mat-icon', 'input', 'textarea'];
+          tempDoc.querySelectorAll(junkSelectors.join(',')).forEach((el) => el.remove());
+
+          // حذف پاراگراف‌های متنی تکراری رابط کاربری جمینای
+          tempDoc.querySelectorAll('p, div, span').forEach((el) => {
+            if (el.children.length === 0) {
+              const t = el.textContent.trim();
+              if (/^(Sign in|Published using Gemini|Opens in a new window|Try Gemini|Listen|Copy|Share|Show drafts|Created with Gemini)$/i.test(t)) {
+                el.remove();
+              }
+            }
+          });
+
+          // بررسی وجود ساختار پیام‌های مجزا در HTML کپی‌شده از جمینای
+          const userNodes = tempDoc.querySelectorAll('user-query, .query-text, [data-test-id="user-query"]');
+          const modelNodes = tempDoc.querySelectorAll('model-response, .model-response-text, .markdown');
+
+          if (userNodes.length > 0 && modelNodes.length > 0) {
+            const messages = [];
+            const maxLen = Math.max(userNodes.length, modelNodes.length);
+            for (let i = 0; i < maxLen; i++) {
+              if (userNodes[i] && userNodes[i].textContent.trim()) {
+                messages.push({ role: 'user', content: userNodes[i].innerHTML, isHtml: true });
+              }
+              if (modelNodes[i] && modelNodes[i].textContent.trim()) {
+                messages.push({ role: 'model', content: modelNodes[i].innerHTML, isHtml: true });
+              }
+            }
+            renderMessages(messages, {
+              title: extractFirstHeading(tempDoc) || 'گفتگوی جمینای',
+              sourceUrl: els.urlInput.value.trim(),
+            });
+          } else {
+            renderMessages(
+              [{ role: 'model', content: tempDoc.body.innerHTML, isHtml: true }],
+              {
+                title: extractFirstHeading(tempDoc) || 'گفتگوی واردشده از جمینای',
+                sourceUrl: els.urlInput.value.trim(),
+              }
+            );
+          }
+        } else {
+          // متن ساده یا مارک‌داون
+          const parsed = parseConversationText(plainText);
+          renderMessages(parsed.messages, {
+            title: parsed.title || 'گفتگوی جمینای',
+            sourceUrl: els.urlInput.value.trim(),
+          });
+        }
+
+        showToast('متن گفتگو با موفقیت آماده هایلایت شد!', 'success');
+        els.docSheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function extractFirstHeading(doc) {
+        const h = doc.querySelector('h1, h2');
+        if (h && h.textContent.trim().length > 3 && h.textContent.trim().length < 110) {
+          return h.textContent.trim();
+        }
+        return '';
+      }
+
+      /* آپلود فایل ذخیره‌شده (.html / .md / .txt) */
+      els.fileUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          if (file.name.toLowerCase().endsWith('.html') || file.name.toLowerCase().endsWith('.htm')) {
+            const parsedDoc = new DOMParser().parseFromString(content, 'text/html');
+            parsedDoc.querySelectorAll('script, style, noscript, nav, footer, button, svg').forEach((n) => n.remove());
+            els.smartPasteBox.innerHTML = parsedDoc.body.innerHTML;
+          } else {
+            els.smartPasteBox.innerText = content;
+          }
+          processSmartPaste();
+        };
+        reader.readAsText(file, 'UTF-8');
+        e.target.value = '';
+      });
+
+      /* ---------------------------------------------------------------------
+         ۵. موتور هایلایت هوشمند چندنودی (Multi-Node DOM Highlighter)
+         --------------------------------------------------------------------- */
+      function generateHighlightId() {
+        return 'hl-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      }
+
+      /* بررسی اینکه انتخاب داخل بخش قابل هایلایت سند قرار دارد */
+      function isSelectionInsideDocument(range) {
+        if (!range || range.collapsed) return false;
+        const container = range.commonAncestorContainer;
+        const el = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
+        return Boolean(el && (el.closest('.highlightable-content') || el.querySelector?.('.highlightable-content')));
+      }
+
+      /* اعمال هایلایت روی بازه انتخاب‌شده (حتی اگر از چند پاراگراف یا تگ عبور کند) */
+      function applyHighlightToRange(range, color) {
+        if (!isSelectionInsideDocument(range)) return false;
+
+        const hlId = generateHighlightId();
+        const root = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+          ? range.commonAncestorContainer
+          : range.commonAncestorContainer.parentElement;
+
+        // جمع‌آوری تمام نودهای متنی موجود در بازه انتخاب
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_SKIP;
+            if (!node.parentElement || !node.parentElement.closest('.highlightable-content')) {
+              return NodeFilter.FILTER_SKIP;
+            }
+            // از هایلایت شدن بولت‌ها و اجزای داخلی فرمول KaTeX جلوگیری شود (فرمول یکجا هایلایت می‌شود)
+            if (node.parentElement.closest('.list-marker, .math-wrapper, .katex')) {
+              return NodeFilter.FILTER_SKIP;
+            }
+            return range.intersectsNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+          }
+        });
+
+        const textNodes = [];
+        let currentNode;
+        while ((currentNode = walker.nextNode())) {
+          textNodes.push(currentNode);
+        }
+
+        // شناسایی فرمول‌های KaTeX که در بازه انتخاب کاربر قرار گرفته‌اند تا یکپارچه هایلایت شوند
+        const mathNodes = Array.from(root.querySelectorAll ? root.querySelectorAll('.math-wrapper') : []).filter((m) => {
+          return m.closest('.highlightable-content') && range.intersectsNode(m);
+        });
+
+        if (textNodes.length === 0 && mathNodes.length === 0) return false;
+
+        textNodes.forEach((textNode) => {
+          const isStart = textNode === range.startContainer;
+          const isEnd = textNode === range.endContainer;
+          const startOffset = isStart ? range.startOffset : 0;
+          const endOffset = isEnd ? range.endOffset : textNode.nodeValue.length;
+
+          if (startOffset >= endOffset) return;
+
+          // اگر از قبل داخل یک mark است، رنگ آن را به‌روز کن
+          const existingMark = textNode.parentElement.closest('mark.hl-mark');
+          if (existingMark && startOffset === 0 && endOffset === textNode.nodeValue.length) {
+            setMarkColorClass(existingMark, color);
+            return;
+          }
+
+          // برش دقیق بخش انتخاب‌شده از نود متنی
+          let targetNode = textNode;
+          if (endOffset < targetNode.nodeValue.length) {
+            targetNode.splitText(endOffset);
+          }
+          if (startOffset > 0) {
+            targetNode = targetNode.splitText(startOffset);
+          }
+
+          if (!targetNode.nodeValue.trim()) return;
+
+          // اگر هنوز داخل mark قبلی هستیم، بیرون بکشیم تا mark تو در تو نشود
+          const parentMark = targetNode.parentElement.closest('mark.hl-mark');
+          if (parentMark) {
+            setMarkColorClass(parentMark, color);
+            return;
+          }
+
+          const mark = document.createElement('mark');
+          mark.className = `hl-mark hl-${color}`;
+          mark.dataset.hlId = hlId;
+          mark.dataset.color = color;
+          targetNode.parentNode.insertBefore(mark, targetNode);
+          mark.appendChild(targetNode);
+        });
+
+        // هایلایت یکپارچه فرمول‌های انتخاب‌شده بدون شکستن چیدمان KaTeX
+        mathNodes.forEach((mathEl) => {
+          const parentMark = mathEl.parentElement && mathEl.parentElement.closest('mark.hl-mark');
+          if (parentMark) {
+            setMarkColorClass(parentMark, color);
+            return;
+          }
+          const mark = document.createElement('mark');
+          mark.className = `hl-mark hl-${color}`;
+          mark.dataset.hlId = hlId;
+          mark.dataset.color = color;
+          mathEl.parentNode.insertBefore(mark, mathEl);
+          mark.appendChild(mathEl);
+        });
+
+        // پاک کردن انتخاب مرورگر پس از هایلایت
+        const sel = window.getSelection();
+        if (sel) sel.removeAllRanges();
+        hideSelectionPopover();
+
+        saveHistorySnapshot();
+        refreshHighlightsPanel();
+        return true;
+      }
+
+      function setMarkColorClass(markEl, color) {
+        Object.keys(COLOR_LABELS).forEach((c) => markEl.classList.remove(`hl-${c}`));
+        markEl.classList.add(`hl-${color}`);
+        markEl.dataset.color = color;
+      }
+
+      /* حذف یک هایلایت خاص بر اساس شناسه آن */
+      function removeHighlightById(hlId) {
+        const marks = els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${hlId}"]`);
+        if (!marks.length) return;
+        marks.forEach((mark) => {
+          const parent = mark.parentNode;
+          while (mark.firstChild) {
+            parent.insertBefore(mark.firstChild, mark);
+          }
+          parent.removeChild(mark);
+          parent.normalize();
+        });
+        saveHistorySnapshot();
+        refreshHighlightsPanel();
+      }
+
+      /* پنهان و نمایش منوهای شناور */
+      function hideSelectionPopover() {
+        els.selectionPopover.classList.add('hidden');
+      }
+
+      function hideEditHlPopover() {
+        els.editHlPopover.classList.add('hidden');
+        state.activeEditHlId = null;
+      }
+
+      function showSelectionPopoverForRange(range) {
+        const rect = range.getBoundingClientRect();
+        if (!rect || (rect.width === 0 && rect.height === 0)) return;
+
+        els.selectionPopover.classList.remove('hidden');
+        const popW = els.selectionPopover.offsetWidth || 185;
+        const popH = els.selectionPopover.offsetHeight || 42;
+
+        let left = rect.left + rect.width / 2 - popW / 2;
+        left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
+
+        let top = rect.top - popH - 10;
+        if (top < 75) {
+          top = rect.bottom + 10;
+        }
+
+        els.selectionPopover.style.left = `${left}px`;
+        els.selectionPopover.style.top = `${top}px`;
+      }
+
+      /* رویداد پایان انتخاب متن (موس و تاچ) */
+      function handleSelectionEnd() {
+        setTimeout(() => {
+          const sel = window.getSelection();
+          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+            hideSelectionPopover();
+            return;
+          }
+          const range = sel.getRangeAt(0);
+          if (!isSelectionInsideDocument(range)) {
+            hideSelectionPopover();
+            return;
+          }
+
+          if (state.autoHighlight) {
+            applyHighlightToRange(range, state.activeColor);
+          } else {
+            showSelectionPopoverForRange(range);
+          }
+        }, 25);
+      }
+
+      els.docMessages.addEventListener('mouseup', handleSelectionEnd);
+      els.docMessages.addEventListener('touchend', () => {
+        // در موبایل کمی تاخیر بیشتر برای تثبیت انتخاب لمسی
+        setTimeout(() => {
+          const sel = window.getSelection();
+          if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+          const range = sel.getRangeAt(0);
+          if (!isSelectionInsideDocument(range)) return;
+          if (!state.autoHighlight) {
+            showSelectionPopoverForRange(range);
+          }
+        }, 120);
+      });
+
+      /* کلیک روی دکمه‌های رنگ منوی شناور انتخاب */
+      els.selectionPopover.querySelectorAll('[data-pop-color]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          const color = btn.dataset.popColor;
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+            applyHighlightToRange(sel.getRangeAt(0), color);
+          }
+        });
+      });
+
+      /* کلیک روی یک هایلایت موجود برای ویرایش رنگ، یادداشت یا حذف */
+      els.docMessages.addEventListener('click', (e) => {
+        // حذف پیام از طریق Event Delegation (سازگار با Undo/Redo و بازیابی از حافظه)
+        const delMsgBtn = e.target.closest('.btn-delete-msg');
+        if (delMsgBtn) {
+          const card = delMsgBtn.closest('.message-card');
+          if (card) {
+            card.remove();
+            saveHistorySnapshot();
+            refreshHighlightsPanel();
+            showToast('پیام از سند حذف شد.', 'info');
+          }
+          return;
+        }
+
+        const mark = e.target.closest('mark.hl-mark');
+        if (!mark) {
+          hideEditHlPopover();
+          return;
+        }
+
+        // اگر کاربر در حال کشیدن انتخاب جدید بود، منو باز نشود
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed) return;
+
+        e.stopPropagation();
+        const hlId = mark.dataset.hlId;
+        state.activeEditHlId = hlId;
+        els.hlNoteInput.value = mark.dataset.note || '';
+
+        const rect = mark.getBoundingClientRect();
+        els.editHlPopover.classList.remove('hidden');
+        const popW = els.editHlPopover.offsetWidth || 256;
+        const popH = els.editHlPopover.offsetHeight || 96;
+
+        let left = rect.left + rect.width / 2 - popW / 2;
+        left = Math.max(12, Math.min(window.innerWidth - popW - 12, left));
+
+        let top = rect.bottom + 8;
+        if (top + popH > window.innerHeight - 12) {
+          top = rect.top - popH - 8;
+        }
+
+        els.editHlPopover.style.left = `${left}px`;
+        els.editHlPopover.style.top = `${top}px`;
+      });
+
+      /* تغییر رنگ یک هایلایت موجود */
+      els.editHlPopover.querySelectorAll('[data-edit-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.activeEditHlId) return;
+          const newColor = btn.dataset.editColor;
+          els.docMessages
+            .querySelectorAll(`mark.hl-mark[data-hl-id="${state.activeEditHlId}"]`)
+            .forEach((m) => setMarkColorClass(m, newColor));
+          saveHistorySnapshot();
+          refreshHighlightsPanel();
+          hideEditHlPopover();
+        });
+      });
+
+      /* ثبت یادداشت برای هایلایت */
+      els.btnSaveHlNote.addEventListener('click', () => {
+        if (!state.activeEditHlId) return;
+        const note = els.hlNoteInput.value.trim();
+        const marks = els.docMessages.querySelectorAll(`mark.hl-mark[data-hl-id="${state.activeEditHlId}"]`);
+        marks.forEach((m, idx) => {
+          if (idx === marks.length - 1) {
+            m.dataset.note = note;
+            if (note) m.title = `یادداشت: ${note}`;
+            else m.removeAttribute('title');
+          } else {
+            m.dataset.note = '';
+          }
+        });
+        saveHistorySnapshot();
+        refreshHighlightsPanel();
+        hideEditHlPopover();
+        showToast(note ? 'یادداشت به هایلایت اضافه شد.' : 'یادداشت حذف شد.', 'success');
+      });
+
+      els.btnRemoveSingleHl.addEventListener('click', () => {
+        if (!state.activeEditHlId) return;
+        removeHighlightById(state.activeEditHlId);
+        hideEditHlPopover();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!els.editHlPopover.contains(e.target) && !e.target.closest('mark.hl-mark')) {
+          hideEditHlPopover();
+        }
+        if (!els.selectionPopover.contains(e.target)) {
+          const sel = window.getSelection();
+          if (!sel || sel.isCollapsed) hideSelectionPopover();
+        }
+      });
+
+      /* ---------------------------------------------------------------------
+         ۶. استخراج و نمایش لیست هایلایت‌ها + تاریخچه Undo/Redo
+         --------------------------------------------------------------------- */
+      function extractCleanMarkText(markEl) {
+        const clone = markEl.cloneNode(true);
+        // حذف بخش مخفی دسترسی‌پذیری KaTeX برای جلوگیری از تکرار کد LaTeX در فهرست خلاصه
+        clone.querySelectorAll('.katex-mathml').forEach((n) => n.remove());
+        return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+
+      function collectHighlights() {
+        const grouped = new Map();
+        els.docMessages.querySelectorAll('mark.hl-mark').forEach((mark) => {
+          const id = mark.dataset.hlId || generateHighlightId();
+          mark.dataset.hlId = id;
+          if (!grouped.has(id)) {
+            grouped.set(id, {
+              id,
+              color: mark.dataset.color || 'yellow',
+              text: '',
+              note: '',
+              firstEl: mark,
+            });
+          }
+          const item = grouped.get(id);
+          const piece = extractCleanMarkText(mark);
+          if (piece) {
+            item.text += (item.text ? ' ' : '') + piece;
+          }
+          if (mark.dataset.note) item.note = mark.dataset.note;
+        });
+        return Array.from(grouped.values()).filter((item) => item.text.length > 0);
+      }
+
+      function refreshHighlightsPanel() {
+        const items = collectHighlights();
+        const countFa = toPersianDigits(items.length);
+        els.hlCountBadge.textContent = countFa;
+        els.hlCountMobile.textContent = countFa;
+
+        els.highlightsList.innerHTML = '';
+        els.printSummaryList.innerHTML = '';
+
+        if (items.length === 0) {
+          els.highlightsList.innerHTML = `
+            <div class="text-center py-8 px-3 text-slate-400 space-y-2">
+              <div class="text-2xl">🖍️</div>
+              <p class="leading-relaxed">هنوز بخشی را هایلایت نکرده‌اید. کافی است بخشی از متن گفتگو را با موس یا لمس انتخاب کنید.</p>
+            </div>
+          `;
+          els.printSummaryContainer.classList.add('hidden');
+          return;
+        }
+
+        // به‌روزرسانی لیست در پنل کناری و بخش چاپ برداری
+        items.forEach((item, idx) => {
+          const meta = COLOR_LABELS[item.color] || COLOR_LABELS.yellow;
+
+          const card = document.createElement('div');
+          card.className = 'p-2.5 rounded-xl border border-slate-200/80 hover:border-indigo-300 bg-slate-50/70 transition cursor-pointer group';
+          card.style.borderRight = `4px solid ${meta.border}`;
+
+          const textP = document.createElement('p');
+          textP.className = 'text-slate-800 leading-relaxed line-clamp-3';
+          textP.textContent = item.text;
+          card.appendChild(textP);
+
+          if (item.note) {
+            const noteP = document.createElement('p');
+            noteP.className = 'mt-1.5 text-[11px] text-indigo-700 bg-indigo-50 px-2 py-1 rounded-lg';
+            noteP.textContent = `✎ ${item.note}`;
+            card.appendChild(noteP);
+          }
+
+          const footer = document.createElement('div');
+          footer.className = 'mt-2 flex items-center justify-between text-[10px] text-slate-400';
+          footer.innerHTML = `<span>هایلایت ${toPersianDigits(idx + 1)} • ${meta.name}</span>`;
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'text-rose-500 hover:text-rose-700 font-bold opacity-80 group-hover:opacity-100 cursor-pointer';
+          delBtn.textContent = 'حذف';
+          delBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            removeHighlightById(item.id);
+          });
+          footer.appendChild(delBtn);
+          card.appendChild(footer);
+
+          card.addEventListener('click', () => {
+            item.firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            item.firstEl.classList.add('ring-2', 'ring-indigo-500');
+            setTimeout(() => item.firstEl.classList.remove('ring-2', 'ring-indigo-500'), 1400);
+          });
+
+          els.highlightsList.appendChild(card);
+
+          // افزودن به خلاصه چاپ برداری
+          const printItem = document.createElement('div');
+          printItem.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+          printItem.style.borderRight = `4px solid ${meta.border}`;
+          printItem.innerHTML = `
+            <div class="text-slate-800 leading-relaxed">${escapeHtml(item.text)}</div>
+            ${item.note ? `<div class="mt-1 text-xs text-indigo-700 font-medium">یادداشت: ${escapeHtml(item.note)}</div>` : ''}
+          `;
+          els.printSummaryList.appendChild(printItem);
+        });
+
+        // نمایش بخش خلاصه در چاپ برداری بر اساس تیک کاربر
+        if (els.optIncludeSummary.checked && items.length > 0) {
+          els.printSummaryContainer.classList.remove('hidden');
+        } else {
+          els.printSummaryContainer.classList.add('hidden');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* تاریخچه Undo / Redo */
+      function saveHistorySnapshot({ skipAutoSave = false } = {}) {
+        const snapshot = els.docMessages.innerHTML;
+        if (state.history[state.historyIndex] === snapshot) return;
+        state.history = state.history.slice(0, state.historyIndex + 1);
+        state.history.push(snapshot);
+        if (state.history.length > 40) state.history.shift();
+        state.historyIndex = state.history.length - 1;
+        updateUndoRedoButtons();
+        if (!skipAutoSave) {
+          autoSaveCurrentDocument();
+        }
+      }
+
+      function updateUndoRedoButtons() {
+        els.btnUndo.disabled = state.historyIndex <= 0;
+        els.btnRedo.disabled = state.historyIndex >= state.history.length - 1;
+      }
+
+      function performUndo() {
+        if (state.historyIndex <= 0) return;
+        state.historyIndex--;
+        els.docMessages.innerHTML = state.history[state.historyIndex];
+        updateUndoRedoButtons();
+        refreshHighlightsPanel();
+        autoSaveCurrentDocument();
+      }
+
+      function performRedo() {
+        if (state.historyIndex >= state.history.length - 1) return;
+        state.historyIndex++;
+        els.docMessages.innerHTML = state.history[state.historyIndex];
+        updateUndoRedoButtons();
+        refreshHighlightsPanel();
+        autoSaveCurrentDocument();
+      }
+
+      els.btnUndo.addEventListener('click', performUndo);
+      els.btnRedo.addEventListener('click', performRedo);
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          if (document.activeElement?.isContentEditable || document.activeElement?.tagName === 'INPUT') return;
+          e.preventDefault();
+          performUndo();
+        } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+          if (document.activeElement?.isContentEditable || document.activeElement?.tagName === 'INPUT') return;
+          e.preventDefault();
+          performRedo();
+        }
+      });
+
+      /* ---------------------------------------------------------------------
+         ۷. موتور خروجی PDF مستقیم با فونت وزیر و صفحه‌بندی هوشمند بدون برش خطوط فارسی
+         --------------------------------------------------------------------- */
+      function setPdfProgress(percent, text) {
+        els.pdfProgressBar.style.width = `${Math.min(100, Math.max(5, percent))}%`;
+        if (text) els.pdfProgressText.textContent = text;
+      }
+
+      /* ساخت پاورقی شماره صفحه به صورت تصویر با فونت وزیر برای نمایش دقیق فارسی در jsPDF */
+      async function renderPersianFooterImage(pageNum, totalPages, docTitleText) {
+        const footerDiv = document.createElement('div');
+        footerDiv.style.cssText = `
+          position: fixed; left: -9999px; top: 0; width: 794px; padding: 6px 40px;
+          background: #ffffff; display: flex; justify-content: space-between; align-items: center;
+          font-family: 'Vazirmatn', Tahoma, sans-serif; font-size: 11px; color: #64748b;
+          direction: rtl; letter-spacing: 0px !important; border-top: 1px solid #e2e8f0;
+        `;
+        footerDiv.innerHTML = `
+          <span style="letter-spacing:0px !important; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">${escapeHtml(docTitleText)}</span>
+          <span style="letter-spacing:0px !important; font-weight: 600;">صفحه ${toPersianDigits(pageNum)} از ${toPersianDigits(totalPages)}</span>
+        `;
+        document.body.appendChild(footerDiv);
+        const canvas = await html2canvas(footerDiv, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+        document.body.removeChild(footerDiv);
+        return canvas;
+      }
+
+      /* تبدیل یک بلوک DOM به کانواس با تنظیمات ضدشکستگی حروف فارسی */
+      async function renderBlockToCanvas(element, stageWidthPx) {
+        return await html2canvas(element, {
+          scale: 2,
+          width: stageWidthPx,
+          windowWidth: stageWidthPx,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          logging: false,
+          onclone: (clonedDoc) => {
+            // اطمینان صددرصدی از اعمال فونت وزیر و صفر بودن letter-spacing در نسخه کلون‌شده (با حفظ فونت فرمول‌های KaTeX)
+            const style = clonedDoc.createElement('style');
+            style.textContent = `
+              *:not(.katex):not(.katex *):not(pre):not(pre *):not(code) {
+                font-family: 'Vazirmatn', Tahoma, sans-serif !important;
+                letter-spacing: 0px !important;
+                word-spacing: normal !important;
+                font-kerning: normal !important;
+              }
+              pre, pre *, code {
+                font-family: 'JetBrains Mono', 'Vazirmatn', monospace !important;
+              }
+            `;
+            clonedDoc.head.appendChild(style);
+          },
+        });
+      }
+
+      /* تابع اصلی دانلود مستقیم فایل PDF */
+      async function downloadDirectPdf() {
+        if (!window.jspdf || !window.html2canvas) {
+          showToast('کتابخانه‌های تولید PDF هنوز بارگذاری نشده‌اند. لطفاً از دکمه PDF برداری (چاپ) استفاده کنید.', 'error');
+          return;
+        }
+
+        const onlyHighlights = els.optOnlyHighlights.checked;
+        const includeSummary = els.optIncludeSummary.checked;
+        const showPageNumbers = els.optPageNumbers.checked;
+        const highlights = collectHighlights();
+
+        if (onlyHighlights && highlights.length === 0) {
+          showToast('گزینه «فقط بخش‌های هایلایت‌شده» فعال است اما هنوز هیچ هایلایتی ندارید!', 'warning');
+          return;
+        }
+
+        els.pdfProgressModal.classList.remove('hidden');
+        setPdfProgress(8, 'بررسی بارگذاری کامل فونت وزیرمتن...');
+
+        try {
+          // انتظار برای لود شدن کامل فونت وزیر قبل از رندر
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+          }
+
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+
+          const pageW = 210; // عرض A4 بر حسب میلی‌متر
+          const pageH = 297; // ارتفاع A4 بر حسب میلی‌متر
+          const marginX = 12;
+          const marginTop = 12;
+          const marginBottom = showPageNumbers ? 16 : 12;
+          const contentW = pageW - marginX * 2;
+          const maxContentH = pageH - marginTop - marginBottom;
+
+          // عرض استاندارد استیج رندر (معادل 186mm با کیفیت بالا)
+          const stageWidthPx = 740;
+
+          // ایجاد صحنه مخفی برای رندر تمیز و بلوک‌به‌بلوک
+          const stageDir = state.dirMode === 'force-ltr' ? 'ltr' : 'rtl';
+          const stage = document.createElement('div');
+          stage.style.cssText = `
+            position: fixed; left: -12000px; top: 0; width: ${stageWidthPx}px;
+            background: #ffffff; color: #1e293b; direction: ${stageDir}; text-align: ${stageDir === 'ltr' ? 'left' : 'right'};
+            font-family: 'Vazirmatn', Tahoma, sans-serif; letter-spacing: 0px !important;
+            font-size: ${state.fontSize}px; line-height: 1.95;
+          `;
+          document.body.appendChild(stage);
+
+          // جمع‌آوری بلوک‌های قابل چاپ بدون برش میانه خطوط
+          const printableBlocks = [];
+
+          // ۱. بلوک سربرگ سند
+          const headerBlock = document.createElement('div');
+          headerBlock.style.cssText = `
+            padding: 8px 4px 16px 4px; border-bottom: 2px solid #e2e8f0; margin-bottom: 12px;
+            background: #ffffff;
+          `;
+          const docTitleText = els.docTitle.textContent.trim() || 'گفتگوی جمینای';
+          const sourceHref = !els.docSourceWrap.classList.contains('hidden') ? els.docSourceLink.textContent : '';
+          headerBlock.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:11px; color:#64748b;">
+              <span style="background:#eef2ff; color:#4338ca; padding:3px 10px; border-radius:999px; font-weight:700;">✦ آرشیو گفتگوی جمینای</span>
+              <span>${escapeHtml(els.docDate.textContent)}</span>
+            </div>
+            <div style="font-size:20px; font-weight:800; color:#0f172a; line-height:1.5;">${escapeHtml(docTitleText)}</div>
+            ${sourceHref ? `<div style="margin-top:6px; font-size:11px; color:#4f46e5; direction:ltr; text-align:right; word-break:break-all;">${escapeHtml(sourceHref)}</div>` : ''}
+          `;
+          printableBlocks.push(headerBlock);
+
+          // ۲. بلوک‌های بدنه گفتگو (اگر حالت «فقط هایلایت‌ها» خاموش باشد)
+          if (!onlyHighlights) {
+            const cards = Array.from(els.docMessages.querySelectorAll('.message-card'));
+            cards.forEach((card) => {
+              const isUser = card.dataset.role === 'user';
+              const contentEl = card.querySelector('.highlightable-content');
+              if (!contentEl) return;
+
+              // هدر کوچک هر پیام
+              const msgHeader = document.createElement('div');
+              msgHeader.style.cssText = `
+                margin-top: 10px; padding: 8px 14px; border-radius: 12px 12px 0 0;
+                background: ${isUser ? '#eef2ff' : '#f8fafc'};
+                border: 1px solid ${isUser ? '#c7d2fe' : '#e2e8f0'};
+                border-bottom: none; font-size: 12px; font-weight: 800;
+                color: ${isUser ? '#3730a3' : '#334155'};
+              `;
+              msgHeader.textContent = isUser ? '● پرسش کاربر' : '✦ پاسخ جمینای';
+
+              // تفکیک فرزندان داخلی پیام تا هیچ خط متنی در مرز صفحه نصف نشود
+              const childNodes = Array.from(contentEl.children);
+              if (childNodes.length <= 2) {
+                // پیام کوتاه است -> کل پیام را یکجا در یک کارت زیبا رندر کن
+                const wholeCard = document.createElement('div');
+                wholeCard.style.cssText = `
+                  margin-bottom: 12px; border-radius: 12px; overflow: hidden;
+                  border: 1px solid ${isUser ? '#c7d2fe' : '#e2e8f0'};
+                  background: ${isUser ? '#f5f7ff' : '#ffffff'};
+                `;
+                msgHeader.style.marginTop = '0';
+                msgHeader.style.border = 'none';
+                msgHeader.style.borderBottom = `1px solid ${isUser ? '#e0e7ff' : '#f1f5f9'}`;
+                const bodyWrap = document.createElement('div');
+                bodyWrap.className = 'prose-fa pdf-safe-text';
+                bodyWrap.style.cssText = `padding: 10px 14px 12px 14px; font-size: ${state.fontSize}px;`;
+                bodyWrap.innerHTML = contentEl.innerHTML;
+                wholeCard.appendChild(msgHeader);
+                wholeCard.appendChild(bodyWrap);
+                printableBlocks.push(wholeCard);
+              } else {
+                // پیام بلند است -> هدر پیام + اولین پاراگراف با هم، و بقیه پاراگراف‌ها/لیست‌ها/کدها به صورت بلوک‌های منظم
+                childNodes.forEach((child, idx) => {
+                  const isFirst = idx === 0;
+                  const isLast = idx === childNodes.length - 1;
+                  const blockWrap = document.createElement('div');
+                  blockWrap.style.cssText = `
+                    border-right: 3px solid ${isUser ? '#6366f1' : '#cbd5e1'};
+                    border-left: 1px solid ${isUser ? '#e0e7ff' : '#f1f5f9'};
+                    background: ${isUser ? '#f8faff' : '#ffffff'};
+                    padding: ${isFirst ? '0' : '4px 14px'} ${isFirst ? '0' : '14px'} ${isLast ? '12px' : '4px'} ${isFirst ? '0' : '14px'};
+                    ${isLast ? `border-bottom: 1px solid ${isUser ? '#c7d2fe' : '#e2e8f0'}; margin-bottom: 12px; border-radius: 0 0 10px 10px;` : ''}
+                  `;
+
+                  const inner = document.createElement('div');
+                  inner.className = 'prose-fa pdf-safe-text';
+                  inner.style.cssText = `font-size: ${state.fontSize}px; ${isFirst ? 'padding: 8px 14px 4px 14px;' : ''}`;
+                  inner.appendChild(child.cloneNode(true));
+
+                  if (isFirst) {
+                    msgHeader.style.marginTop = '0';
+                    msgHeader.style.border = 'none';
+                    msgHeader.style.borderBottom = `1px solid ${isUser ? '#e0e7ff' : '#f1f5f9'}`;
+                    blockWrap.style.borderTop = `1px solid ${isUser ? '#c7d2fe' : '#e2e8f0'}`;
+                    blockWrap.style.borderRadius = '10px 10px 0 0';
+                    blockWrap.appendChild(msgHeader);
+                  }
+                  blockWrap.appendChild(inner);
+                  printableBlocks.push(blockWrap);
+                });
+              }
+            });
+          }
+
+          // ۳. بخش خلاصه هایلایت‌ها (در صورت فعال بودن یا انتخاب حالت «فقط هایلایت‌ها»)
+          if ((includeSummary || onlyHighlights) && highlights.length > 0) {
+            const sumHeader = document.createElement('div');
+            sumHeader.style.cssText = `
+              margin-top: 16px; padding: 10px 0 8px 0; border-top: 2px solid #6366f1;
+              font-size: 16px; font-weight: 800; color: #1e1b4b;
+            `;
+            sumHeader.textContent = `📌 خلاصه بخش‌های هایلایت‌شده (${toPersianDigits(highlights.length)} مورد)`;
+            printableBlocks.push(sumHeader);
+
+            highlights.forEach((hl, idx) => {
+              const meta = COLOR_LABELS[hl.color] || COLOR_LABELS.yellow;
+              const hlCard = document.createElement('div');
+              hlCard.style.cssText = `
+                margin: 6px 0; padding: 10px 14px; border-radius: 10px;
+                background: #f8fafc; border: 1px solid #e2e8f0;
+                border-right: 5px solid ${meta.border};
+                font-size: ${Math.max(13, state.fontSize - 1)}px; line-height: 1.85;
+              `;
+              hlCard.innerHTML = `
+                <div style="font-size:11px; font-weight:700; color:#64748b; margin-bottom:4px;">
+                  مورد ${toPersianDigits(idx + 1)} • رنگ ${meta.name}
+                </div>
+                <div style="color:#0f172a;">
+                  <span style="background:${meta.bg}; padding: 1px 4px; border-radius:4px;">${escapeHtml(hl.text)}</span>
+                </div>
+                ${hl.note ? `<div style="margin-top:6px; font-size:12px; color:#4338ca; font-weight:600;">✎ یادداشت: ${escapeHtml(hl.note)}</div>` : ''}
+              `;
+              printableBlocks.push(hlCard);
+            });
+          }
+
+          // ۴. رندر تدریجی بلوک‌ها و چیدمان هوشمند روی صفحات A4
+          let cursorY = marginTop;
+          const totalBlocks = printableBlocks.length;
+
+          for (let i = 0; i < totalBlocks; i++) {
+            const block = printableBlocks[i];
+            const progress = 12 + Math.round(((i + 1) / totalBlocks) * 78);
+            setPdfProgress(progress, `رندر بلوک ${toPersianDigits(i + 1)} از ${toPersianDigits(totalBlocks)} با فونت وزیر...`);
+
+            stage.innerHTML = '';
+            stage.appendChild(block);
+
+            const canvas = await renderBlockToCanvas(block, stageWidthPx);
+            const imgW = contentW;
+            const imgH = (canvas.height * imgW) / canvas.width;
+
+            if (imgH <= maxContentH) {
+              // اگر در فضای باقی‌مانده صفحه فعلی جا نمی‌شود، برو صفحه بعد
+              if (cursorY + imgH > marginTop + maxContentH) {
+                pdf.addPage();
+                cursorY = marginTop;
+              }
+              const imgData = canvas.toDataURL('image/png');
+              pdf.addImage(imgData, 'PNG', marginX, cursorY, imgW, imgH, undefined, 'FAST');
+              cursorY += imgH + 1.2;
+            } else {
+              // اگر یک بلوک واحد از کل ارتفاع یک صفحه بلندتر بود (مثل یک کد بسیار طولانی)، برش تمیز صفحه‌ای
+              let remainingPx = canvas.height;
+              let sourceY = 0;
+              const pxPerMm = canvas.width / imgW;
+
+              while (remainingPx > 0) {
+                const availMm = (marginTop + maxContentH) - cursorY;
+                if (availMm < 20) {
+                  pdf.addPage();
+                  cursorY = marginTop;
+                }
+                const sliceMm = Math.min(remainingPx / pxPerMm, (marginTop + maxContentH) - cursorY);
+                const slicePx = Math.floor(sliceMm * pxPerMm);
+
+                const sliceCanvas = document.createElement('canvas');
+                sliceCanvas.width = canvas.width;
+                sliceCanvas.height = slicePx;
+                const ctx = sliceCanvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+                ctx.drawImage(canvas, 0, sourceY, canvas.width, slicePx, 0, 0, canvas.width, slicePx);
+
+                pdf.addImage(sliceCanvas.toDataURL('image/png'), 'PNG', marginX, cursorY, imgW, sliceMm, undefined, 'FAST');
+                sourceY += slicePx;
+                remainingPx -= slicePx;
+                cursorY += sliceMm;
+
+                if (remainingPx > 0) {
+                  pdf.addPage();
+                  cursorY = marginTop;
+                }
+              }
+              cursorY += 1.5;
+            }
+          }
+
+          document.body.removeChild(stage);
+
+          // ۵. افزودن شماره صفحه فارسی با فونت وزیر به تمام صفحات
+          if (showPageNumbers) {
+            setPdfProgress(94, 'افزودن شماره صفحات فارسی...');
+            const totalPages = pdf.internal.getNumberOfPages();
+            for (let p = 1; p <= totalPages; p++) {
+              pdf.setPage(p);
+              const footerCanvas = await renderPersianFooterImage(p, totalPages, docTitleText);
+              const fH = (footerCanvas.height * contentW) / footerCanvas.width;
+              pdf.addImage(footerCanvas.toDataURL('image/png'), 'PNG', marginX, pageH - fH - 5, contentW, fH, undefined, 'FAST');
+            }
+          }
+
+          setPdfProgress(100, 'ذخیره‌سازی فایل نهایی...');
+          const safeFileName = (docTitleText.replace(/[^\u0600-\u06FFa-zA-Z0-9\s_-]/g, '').trim().slice(0, 50) || 'gemini-chat') + '.pdf';
+          pdf.save(safeFileName);
+
+          setTimeout(() => {
+            els.pdfProgressModal.classList.add('hidden');
+            showToast('فایل PDF با فونت وزیر با موفقیت دانلود شد!', 'success');
+          }, 350);
+        } catch (err) {
+          console.error('PDF generation error:', err);
+          els.pdfProgressModal.classList.add('hidden');
+          showToast('خطایی در ساخت مستقیم PDF رخ داد. از دکمه «PDF برداری (چاپ)» استفاده کنید.', 'error');
+        }
+      }
+
+      /* ---------------------------------------------------------------------
+         ۸. اتصال رویدادهای رابط کاربری
+         --------------------------------------------------------------------- */
+      function switchImportTab(tabName) {
+        document.querySelectorAll('.import-tab').forEach((btn) => {
+          const isTarget = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-white', isTarget);
+          btn.classList.toggle('text-indigo-700', isTarget);
+          btn.classList.toggle('font-bold', isTarget);
+          btn.classList.toggle('shadow-sm', isTarget);
+          btn.classList.toggle('border', isTarget);
+          btn.classList.toggle('border-slate-200', isTarget);
+          btn.classList.toggle('text-slate-600', !isTarget);
+        });
+        document.getElementById('tab-link').classList.toggle('hidden', tabName !== 'link');
+        document.getElementById('tab-paste').classList.toggle('hidden', tabName !== 'paste');
+      }
+
+      document.querySelectorAll('.import-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchImportTab(btn.dataset.tab));
+      });
+
+      els.btnToggleImport.addEventListener('click', () => {
+        els.importSection.classList.toggle('hidden');
+        if (!els.importSection.classList.contains('hidden')) {
+          els.importSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      els.btnFetchLink.addEventListener('click', handleFetchGeminiLink);
+      els.urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleFetchGeminiLink();
+      });
+
+      els.btnProcessPaste.addEventListener('click', processSmartPaste);
+      els.btnClearPaste.addEventListener('click', () => {
+        els.smartPasteBox.innerHTML = '';
+        els.smartPasteBox.focus();
+      });
+
+      /* انتخاب رنگ ماژیک در نوار ابزار */
+      document.querySelectorAll('.color-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeColor = btn.dataset.color;
+          document.querySelectorAll('.color-swatch').forEach((b) => {
+            b.classList.remove('ring-2', 'ring-amber-400/50', 'ring-indigo-500', 'scale-110');
+          });
+          btn.classList.add('ring-2', 'ring-indigo-500', 'scale-110');
+
+          // اگر متنی در حال حاضر انتخاب شده باشد، فوراً هایلایت شود
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+            applyHighlightToRange(sel.getRangeAt(0), state.activeColor);
+          }
+        });
+      });
+
+      /* کلید روشن/خاموش حالت ماژیک خودکار */
+      els.btnAutoHighlight.addEventListener('click', () => {
+        state.autoHighlight = !state.autoHighlight;
+        if (state.autoHighlight) {
+          els.btnAutoHighlight.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300';
+          els.btnAutoHighlight.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>ماژیک خودکار: روشن</span>`;
+          els.docSheet.classList.add('marker-cursor');
+        } else {
+          els.btnAutoHighlight.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border transition cursor-pointer bg-slate-100 text-slate-600 border-slate-200';
+          els.btnAutoHighlight.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>ماژیک خودکار: منو</span>`;
+          els.docSheet.classList.remove('marker-cursor');
+        }
+      });
+
+      /* دکمه اعمال هایلایت روی متن انتخاب‌شده (بسیار کاربردی در موبایل) */
+      els.btnApplySelection.addEventListener('mousedown', (e) => e.preventDefault());
+      els.btnApplySelection.addEventListener('click', () => {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+          showToast('ابتدا بخشی از متن گفتگو را انتخاب کنید.', 'info');
+          return;
+        }
+        const ok = applyHighlightToRange(sel.getRangeAt(0), state.activeColor);
+        if (!ok) {
+          showToast('لطفاً متن را از داخل بدنه گفتگو انتخاب کنید.', 'warning');
+        }
+      });
+
+      /* کنترل سایز فونت */
+      function updateFontSize(delta) {
+        state.fontSize = Math.max(12, Math.min(22, state.fontSize + delta));
+        els.docMessages.style.fontSize = `${state.fontSize}px`;
+        els.fontSizeLabel.textContent = toPersianDigits(state.fontSize);
+        autoSaveCurrentDocument();
+      }
+      els.btnFontInc.addEventListener('click', () => updateFontSize(1));
+      els.btnFontDec.addEventListener('click', () => updateFontSize(-1));
+
+      /* تغییر حالت جهت متن سند (فارسی هوشمند / تماماً راست‌چین / تماماً چپ‌چین) */
+      const DIR_MODES = [
+        { id: 'smart-rtl', label: 'جهت: فارسی هوشمند' },
+        { id: 'force-rtl', label: 'جهت: تماماً راست‌چین' },
+        { id: 'force-ltr', label: 'جهت: تماماً چپ‌چین' },
+      ];
+      els.btnDirMode.addEventListener('click', () => {
+        const curIdx = DIR_MODES.findIndex((m) => m.id === state.dirMode);
+        const next = DIR_MODES[(curIdx + 1) % DIR_MODES.length];
+        state.dirMode = next.id;
+        els.dirModeLabel.textContent = next.label;
+        refreshAllMessagesDirection();
+        autoSaveCurrentDocument();
+        showToast(`حالت چیدمان روی «${next.label.replace('جهت: ', '')}» تنظیم شد.`, 'info');
+      });
+
+      /* ذخیره خودکار هنگام ویرایش عنوان سند */
+      let titleSaveDebounce = null;
+      els.docTitle.addEventListener('input', () => {
+        clearTimeout(titleSaveDebounce);
+        titleSaveDebounce = setTimeout(autoSaveCurrentDocument, 500);
+      });
+      els.docTitle.addEventListener('blur', autoSaveCurrentDocument);
+
+      /* رویدادهای مودال کتابخانه ذخیره‌شده‌ها */
+      els.btnOpenLibrary.addEventListener('click', () => {
+        renderLibraryModal();
+        els.libraryModal.classList.remove('hidden');
+      });
+      els.btnCloseLibrary.addEventListener('click', () => {
+        els.libraryModal.classList.add('hidden');
+      });
+      els.libraryModal.addEventListener('click', (e) => {
+        if (e.target === els.libraryModal) els.libraryModal.classList.add('hidden');
+      });
+      els.btnExportBackup.addEventListener('click', exportBackupJson);
+      els.inputImportBackup.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) importBackupJsonFile(f);
+        e.target.value = '';
+      });
+
+      /* پاکسازی تمام هایلایت‌ها */
+      els.btnClearHighlights.addEventListener('click', () => {
+        const items = collectHighlights();
+        if (items.length === 0) {
+          showToast('هایلایتی برای پاک کردن وجود ندارد.', 'info');
+          return;
+        }
+        showConfirm(
+          'پاکسازی تمام هایلایت‌ها',
+          `آیا مطمئن هستید که می‌خواهید هر ${toPersianDigits(items.length)} هایلایت موجود در سند را حذف کنید؟`,
+          () => {
+            els.docMessages.querySelectorAll('mark.hl-mark').forEach((mark) => {
+              const parent = mark.parentNode;
+              while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+              parent.removeChild(mark);
+              parent.normalize();
+            });
+            saveHistorySnapshot();
+            refreshHighlightsPanel();
+            showToast('تمام هایلایت‌ها پاک شدند.', 'info');
+          }
+        );
+      });
+
+      /* نمایش/مخفی کردن پنل کناری در موبایل */
+      els.btnToggleSidebar.addEventListener('click', () => {
+        els.highlightsSidebar.classList.toggle('hidden');
+        if (!els.highlightsSidebar.classList.contains('hidden')) {
+          els.highlightsSidebar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      /* کپی تمام هایلایت‌ها */
+      els.btnCopyHighlights.addEventListener('click', () => {
+        const items = collectHighlights();
+        if (items.length === 0) {
+          showToast('هیچ هایلایتی برای کپی کردن وجود ندارد.', 'info');
+          return;
+        }
+        const text = items
+          .map((it, idx) => `${toPersianDigits(idx + 1)}. ${it.text}${it.note ? `\n   یادداشت: ${it.note}` : ''}`)
+          .join('\n\n');
+        safeCopyToClipboard(text);
+      });
+
+      /* همگام‌سازی چک‌باکس خلاصه برای چاپ برداری */
+      els.optIncludeSummary.addEventListener('change', refreshHighlightsPanel);
+
+      /* دکمه‌های خروجی PDF */
+      els.btnDownloadPdf.addEventListener('click', downloadDirectPdf);
+      els.btnVectorPdf.addEventListener('click', () => {
+        refreshHighlightsPanel();
+        window.print();
+      });
+
+      /* ---------------------------------------------------------------------
+         ۹. گفتگوی نمونه فارسی برای شروع سریع و تست هایلایت و PDF
+         --------------------------------------------------------------------- */
+      function loadSampleConversation({ skipSave = false } = {}) {
+        const sampleMessages = [
+          {
+            role: 'user',
+            isHtml: false,
+            content: 'چطور می‌توانم از گفتگوهای طولانی با هوش مصنوعی بهترین خلاصه‌ها را استخراج کنم و برای مطالعه بعدی نگه دارم؟',
+          },
+          {
+            role: 'model',
+            isHtml: false,
+            content: `برای تبدیل گفتگوهای طولانی با **Gemini** به یک جزوه مطالعاتی ماندگار و کاربردی، می‌توانید از روش سه‌مرحله‌ای **«مطالعه فعال و هایلایت هدفمند»** استفاده کنید:
+
+### ۱. کدگذاری رنگی (Color Coding)
+به جای استفاده از یک رنگ برای تمام متن، به هر رنگ معنای مشخصی بدهید:
+- **زرد:** مفاهیم کلیدی و تعریف‌های اصلی (مثل API یا Machine Learning) که باید به خاطر بسپارید.
+- **سبز:** مثال‌های عملی، اعداد و واحدهای علمی مانند ($30^{\\circ} \\text{C}$) و فرمول‌هایی مثل $E = mc^2$.
+- **آبی:** اصطلاحات تخصصی مانند C++ یا Node.js که نیاز به تحقیق بیشتر دارند.
+- **صورتی:** هشدارها، اشتباهات رایج یا نکات بسیار مهم امتحانی.
+
+### ۲. افزودن حاشیه‌نویسی کوتاه و ذخیره خودکار
+1. روی هر بخش هایلایت‌شده کلیک کنید تا منوی ویرایش باز شود.
+2. با یک جمله کوتاه، برداشت خودتان را به صورت **یادداشت** ثبت کنید.
+3. تمام هایلایت‌های شما **به‌صورت خودکار در مرورگر ذخیره می‌شوند**؛ حتی بدون دانلود PDF هم با بستن و باز کردن مجدد صفحه، همه چیز سر جایش باقی می‌ماند.
+
+> «هایلایت کردن زمانی بیشترین بازدهی را دارد که در پایان، تمام نکات برجسته‌شده را در یک صفحه خلاصه مرور کنید.»
+
+### ۳. تست جمله فارسی که با کلمه انگلیسی شروع می‌شود
+React و Next.js از محبوب‌ترین ابزارهای وب هستند و حتی اگر جمله فارسی شما با یک واژه انگلیسی شروع شود، قالب آن همچنان دقیقاً راست‌چین و مرتب باقی می‌ماند.
+
+\`\`\`python
+def summarize_highlights(highlights):
+    # مرتب‌سازی هایلایت‌ها بر اساس رنگ
+    return [f"- {item}" for item in highlights]
+\`\`\`
+
+اکنون می‌توانید هر جمله از این متن را با ماوس یا لمس انتخاب کنید تا هایلایت شود، و در نهایت روی دکمه **«دانلود PDF»** کلیک کنید تا خروجی فارسی با **فونت وزیر** دریافت کنید!`,
+          },
+        ];
+
+        renderMessages(sampleMessages, {
+          title: 'راهنمای مطالعه فعال و خروجی PDF از گفتگوهای جمینای',
+          sourceUrl: '',
+          isNewDoc: true,
+          skipSave,
+        });
+      }
+
+      els.btnLoadSample.addEventListener('click', () => {
+        loadSampleConversation({ skipSave: false });
+        showToast('گفتگوی نمونه بارگذاری شد. گفتگوهای قبلی شما در «ذخیره‌شده‌ها» محفوظ است.', 'success');
+      });
+
+      /* اجرای اولیه: بازیابی آخرین گفتگوی ذخیره‌شده (به همراه تمام هایلایت‌ها) یا بارگذاری نمونه */
+      if (!restoreLastSavedDocument()) {
+        loadSampleConversation({ skipSave: true });
+      }
+    })();
+  </script>
+</body>
+</html>
