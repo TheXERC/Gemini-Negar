@@ -151,6 +151,9 @@
       unicode-bidi: isolate;
       display: inline;
     }
+    .prose-fa .ltr-inline.ltr-nowrap {
+      white-space: nowrap;
+    }
     .prose-fa h1 { font-size: 1.45em; font-weight: 800; margin: 1.1em 0 0.55em; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3em; }
     .prose-fa h2 { font-size: 1.25em; font-weight: 700; margin: 1em 0 0.5em; color: #0f172a; }
     .prose-fa h3 { font-size: 1.1em; font-weight: 700; margin: 0.9em 0 0.4em; color: #1e293b; }
@@ -270,6 +273,11 @@
       text-align: right;
     }
     .prose-fa td.block-ltr, .prose-fa th.block-ltr {
+      direction: ltr;
+      text-align: right;
+    }
+    .prose-fa[dir="ltr"] td.block-ltr, .prose-fa[dir="ltr"] th.block-ltr,
+    .prose-fa table.block-ltr td, .prose-fa table.block-ltr th {
       direction: ltr;
       text-align: left;
     }
@@ -931,7 +939,12 @@
       /* عبارات منظم برای تشخیص هوشمند فارسی/انگلیسی و ایزوله‌سازی BiDi */
       const PERSIAN_RX = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
       const LATIN_RX = /[A-Za-z]/;
-      const INLINE_LATIN_RUN_RX = /[A-Za-z][A-Za-z0-9+#]*(?:[._:/@-]+[A-Za-z0-9+#]+)*(?:\s+[A-Za-z0-9+#]+(?:[._:/@-]+[A-Za-z0-9+#]+)*)*/g;
+      const LATIN_TOKEN_PART = String.raw`(?:(?:[<>]=?\s*)?\d+(?:[.,]\d+)*(?:%\s+|\s+|[/\-]))?[A-Za-z][A-Za-z0-9+#]*(?:[._:/@-]+[A-Za-z0-9+#]+)*`;
+      const LATIN_CONNECTOR_PART = String.raw`(?:\s*[,/&+]\s*|\s+[-–—]\s+|\s+)`;
+      const INLINE_LATIN_RUN_RX = new RegExp(
+        String.raw`(?:${LATIN_TOKEN_PART})(?:${LATIN_CONNECTOR_PART}(?:${LATIN_TOKEN_PART}))*|\d+(?:[.,]\d+)*°[CF]?|[<>]=?\s*\d+(?:[.,]\d+)*`,
+        'g'
+      );
 
       /* ارجاعات DOM */
       const els = {
@@ -1455,6 +1468,7 @@
         text = text.replace(/([^\s*])\*\*\*\*([^\s*])/g, '$1** **$2');
         text = text.replace(/([^\s*])\*\*\*\*([^\s*])/g, '$1** **$2');
         text = text.replace(/(\*\*[^*\n]+?[:：؟!،.,)»])\*\*([\u0600-\u06FF\u06F0-\u06F90-9A-Za-z])/g, '$1** $2');
+        text = text.replace(/([:：؟!،.,)»]_)\*\*([^\s*])/g, '$1 **$2');
         // تمیز کردن فاصله اضافی فقط درون جفت‌های واقعی ** ... ** در هر خط (بدون تداخل بین دو بولد مجزا)
         text = text
           .split('\n')
@@ -1537,8 +1551,9 @@
       function resolveBlockDirection(text) {
         if (state.dirMode === 'force-rtl') return 'rtl';
         if (state.dirMode === 'force-ltr') return 'ltr';
-        if (containsPersian(text)) return 'rtl';
-        if (containsLatin(text)) return 'ltr';
+        const str = String(text || '');
+        if (containsPersian(str)) return 'rtl';
+        if (containsLatin(str) || /[0-9]/.test(str)) return 'ltr';
         return 'rtl';
       }
 
@@ -1547,7 +1562,9 @@
         const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, {
           acceptNode(node) {
             const val = node.nodeValue;
-            if (!val || !LATIN_RX.test(val)) return NodeFilter.FILTER_SKIP;
+            if (!val || (!LATIN_RX.test(val) && !/[<>]=?\s*\d|\d°[CF]?/.test(val))) {
+              return NodeFilter.FILTER_SKIP;
+            }
             const parent = node.parentElement;
             if (!parent) return NodeFilter.FILTER_SKIP;
             if (parent.closest('pre, code, kbd, .ltr-inline, .list-marker, .block-ltr, .math-wrapper, .katex')) {
@@ -1578,6 +1595,9 @@
             }
             const span = document.createElement('span');
             span.className = 'ltr-inline';
+            if (!/\s/.test(match[0]) && match[0].length <= 28) {
+              span.classList.add('ltr-nowrap');
+            }
             span.setAttribute('dir', 'ltr');
             span.textContent = match[0];
             frag.appendChild(span);
@@ -1648,7 +1668,7 @@
         contentEl.style.direction = rootDir;
         contentEl.style.textAlign = rootDir === 'ltr' ? 'left' : 'right';
 
-        const blockSelectors = 'p, h1, h2, h3, h4, h5, h6, blockquote, td, th';
+        const blockSelectors = 'p, h1, h2, h3, h4, h5, h6, blockquote, table, td, th';
         contentEl.querySelectorAll(blockSelectors).forEach((el) => {
           const dir = resolveBlockDirection(el.textContent);
           el.classList.remove('block-rtl', 'block-ltr');
@@ -2106,20 +2126,35 @@
         els.fetchFeedback.classList.remove('hidden');
       }
 
+      /* پاکسازی عنوان استخراج‌شده از کاراکترهای کنترلی BiDi و پسوندهای عمومی جمینای */
+      function cleanExtractedTitle(rawTitle) {
+        const cleaned = String(rawTitle || '')
+          .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+          .replace(/\s*[-–—|]\s*(?:Google\s+)?Gemini\s*$/i, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleaned || /^(?:Google\s+)?Gemini(?:\s*[-–—|]\s*(?:direct access to Google AI|Google AI))?$/i.test(cleaned)) {
+          return '';
+        }
+        return cleaned;
+      }
+
       /* تفکیک متن خام گفتگو به نوبت‌های کاربر و جمینای */
       function parseConversationText(rawText) {
         let text = String(rawText || '').replace(/\r\n?/g, '\n').trim();
         let extractedTitle = '';
 
         // حذف هدرهای متادیتای ریدرهای وب (مانند Title / URL Source / Markdown Content)
-        const titleLineMatch = text.match(/^Title:\s*(.+)$/im);
+        const titleLineMatch = text.match(/^[\u200E\u200F\uFEFF]*Title:\s*(.+)$/im);
         if (titleLineMatch) {
-          extractedTitle = titleLineMatch[1].replace(/\s*[-–|]\s*Gemini\s*$/i, '').trim();
+          extractedTitle = cleanExtractedTitle(titleLineMatch[1]);
         }
         const mdContentIdx = text.indexOf('Markdown Content:');
         if (mdContentIdx !== -1) {
           text = text.slice(mdContentIdx + 'Markdown Content:'.length).trim();
         }
+        // حذف کاراکترهای جهت‌دهی نامرئی ابتدای خطوط (بدون دست زدن به نیم‌فاصله)
+        text = text.replace(/(^|\n)[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+/g, '$1');
 
         // پاکسازی خطوط اضافی رابط کاربری جمینای
         const uiJunkLines = [
@@ -2180,12 +2215,13 @@
         }
 
         if (!extractedTitle) {
-          const headingMatch = text.match(/^#{1,2}\s+(.+)$/m);
+          const headingMatch = text.match(/^#{1,3}\s+(.+)$/m);
           if (headingMatch) {
-            extractedTitle = headingMatch[1].trim().slice(0, 95);
-          } else if (messages[0]) {
+            extractedTitle = cleanExtractedTitle(headingMatch[1]).slice(0, 95);
+          }
+          if (!extractedTitle && messages[0]) {
             const firstLine = messages[0].content.split('\n').find((l) => l.trim().length > 4) || '';
-            extractedTitle = firstLine.replace(/[#*`]/g, '').trim().slice(0, 75);
+            extractedTitle = cleanExtractedTitle(firstLine.replace(/[#*`]/g, '')).slice(0, 75);
           }
         }
 
@@ -2334,7 +2370,7 @@
                 const domMessages = extractGeminiDomMessages(parsedDoc);
                 if (domMessages) {
                   renderMessages(domMessages, {
-                    title: extractFirstHeading(parsedDoc) || parsedDoc.title || 'گفتگوی جمینای',
+                    title: extractFirstHeading(parsedDoc) || cleanExtractedTitle(parsedDoc.title) || 'گفتگوی جمینای',
                     sourceUrl: targetUrl,
                   });
                   showFetchFeedback('✅ محتوای گفتگو با موفقیت از لینک دریافت و بارگذاری شد!', 'success');
@@ -2405,6 +2441,26 @@
         }
 
         const tempDoc = new DOMParser().parseFromString(htmlContent, 'text/html');
+
+        // تبدیل فرمول‌های KaTeX یا data-math کپی‌شده از صفحه جمینای پیش از پاکسازی HTML
+        tempDoc.querySelectorAll('[data-math], .katex').forEach((el) => {
+          if (el.closest('.math-wrapper')) return;
+          let tex = (el.getAttribute('data-math') || '').trim();
+          if (!tex) {
+            const ann = el.querySelector('annotation[encoding="application/x-tex"], annotation');
+            tex = (ann?.textContent || '').trim();
+          }
+          if (!tex) return;
+          const isDisplay = el.classList.contains('katex-display') || el.classList.contains('math-block');
+          const span = tempDoc.createElement('span');
+          span.className = 'math-wrapper' + (isDisplay ? ' math-display' : '');
+          span.dataset.tex = tex;
+          span.dataset.display = isDisplay ? 'true' : 'false';
+          span.setAttribute('dir', 'ltr');
+          span.textContent = tex;
+          el.replaceWith(span);
+        });
+
         const junkSelectors = ['button', 'nav', 'header', 'footer', 'svg', 'mat-icon', 'input', 'textarea'];
         tempDoc.querySelectorAll(junkSelectors.join(',')).forEach((el) => el.remove());
 
@@ -2462,9 +2518,12 @@
       }
 
       function extractFirstHeading(doc) {
-        const h = doc.querySelector('h1, h2');
-        if (h && h.textContent.trim().length > 3 && h.textContent.trim().length < 110) {
-          return h.textContent.trim();
+        const headings = doc.querySelectorAll('h1, h2, h3');
+        for (const h of headings) {
+          const t = cleanExtractedTitle(h.textContent);
+          if (t.length > 3 && t.length < 110) {
+            return t;
+          }
         }
         return '';
       }
